@@ -61,16 +61,36 @@ def write_updates_xml(out_dir: Path, ext_id: str, version: str, port: int) -> No
 
 
 def pack_with_browser(ext_dir: Path, key_path: Path, out_crx: Path) -> bool:
+    import tempfile
+
+    extra = ["--no-sandbox", "--disable-gpu"] if os.geteuid() == 0 else []
+    errors = []
     for browser in ("chromium", "brave", "google-chrome"):
         exe = shutil.which(browser)
         if not exe:
             continue
-        cmd = [exe, f"--pack-extension={ext_dir}", f"--pack-extension-key={key_path}"]
-        proc = subprocess.run(cmd, capture_output=True, text=True)
-        generated = ext_dir.parent / f"{ext_dir.name}.crx"
-        if proc.returncode == 0 and generated.exists():
-            shutil.move(str(generated), str(out_crx))
-            return True
+        with tempfile.TemporaryDirectory(prefix="sb-pack-") as td:
+            td_path = Path(td)
+            staged_ext = td_path / "ext"
+            staged_key = td_path / "key.pem"
+            shutil.copytree(ext_dir, staged_ext)
+            shutil.copy2(key_path, staged_key)
+            cmd = [
+                exe,
+                *extra,
+                f"--pack-extension={staged_ext}",
+                f"--pack-extension-key={staged_key}",
+            ]
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            generated = td_path / "ext.crx"
+            if generated.exists():
+                shutil.move(str(generated), str(out_crx))
+                os.chmod(out_crx, 0o644)
+                return True
+            errors.append(f"{browser} (rc={proc.returncode}): {proc.stderr.strip()[:200]}")
+
+    for e in errors:
+        print(e, file=sys.stderr)
     return False
 
 
