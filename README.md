@@ -79,6 +79,10 @@ sudo ./uninstall.sh
 
 see [docs/architecture.md](docs/architecture.md) for how the rust daemon, native messaging bridge, managed policies, and mv3 extension fit together, how to run tests, and what's needed for macos/windows ports.
 
+## android
+
+native kotlin port lives in [android/](android/README.md) (app blocker, browser url/keyword blocker, device admin uninstall guard, totp + recovery codes, schedule + timed sessions). apks build automatically via github actions.
+
 ## credits
 
 youtube unhook css selector patterns were adapted from mit-licensed community projects (`youtube-hidden-shorts`, `remove-youtube-shorts`) and `remove-youtube-suggestions`.

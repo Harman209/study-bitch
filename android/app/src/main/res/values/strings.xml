@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">study, bitch</string>
+    <string name="accessibility_desc">blocks distracting apps, urls, and keywords while locked.</string>
+    <string name="device_admin_desc">adds friction so you cannot casually uninstall while locked.</string>
+</resources>

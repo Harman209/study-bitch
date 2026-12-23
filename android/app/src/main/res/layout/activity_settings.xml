@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0A0A"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="settings &amp; lists"
+            android:textColor="#F2F2F2"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/settings_lock_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="checking lock status..."
+            android:textColor="#888888"
+            android:textSize="12sp" />
+
+        <CheckBox
+            android:id="@+id/strict_allowlist_cb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="strict allowlist mode"
+            android:textColor="#F2F2F2"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="schedule (off by default, editable only when unlocked)"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <CheckBox
+            android:id="@+id/sched_enabled_cb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="enable daily study schedule"
+            android:textColor="#F2F2F2"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/sched_start_input"
+                style="@style/MonoInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="16:00"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/sched_end_input"
+                style="@style/MonoInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="22:00"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="blocked app packages (one per line)"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <EditText
+            android:id="@+id/apps_input"
+            style="@style/MonoInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="top"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="5" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="keywords (urls and titles, one per line)"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <EditText
+            android:id="@+id/keywords_input"
+            style="@style/MonoInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="top"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="4" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="blocked domains (one per line)"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <EditText
+            android:id="@+id/domains_input"
+            style="@style/MonoInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="top"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="4" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="allowlisted domains (strict mode, one per line)"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <EditText
+            android:id="@+id/allow_input"
+            style="@style/MonoInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="top"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="4" />
+
+        <Button
+            android:id="@+id/save_settings_btn"
+            style="@style/MonoBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="save changes" />
+
+        <TextView
+            android:id="@+id/settings_msg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#CCCCCC"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0A0A"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="study, bitch: setup"
+            android:textColor="#F2F2F2"
+            android:textSize="20sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="1. turn on required permissions. 2. let your friend scan the qr code."
+            android:textColor="#888888"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/perm_accessibility_btn"
+            style="@style/GhostBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="enable accessibility service" />
+
+        <Button
+            android:id="@+id/perm_admin_btn"
+            style="@style/GhostBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="enable device admin (uninstall guard)" />
+
+        <Button
+            android:id="@+id/perm_battery_btn"
+            style="@style/GhostBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="allow unrestricted battery" />
+
+        <LinearLayout
+            android:id="@+id/qr_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="have your friend scan this in their authenticator app (aegis, 2fas, google auth)."
+                android:textColor="#BDBDBD"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/qr_image"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:background="#F2F2F2"
+                android:padding="8dp"
+                android:contentDescription="totp qr code" />
+
+            <TextView
+                android:id="@+id/secret_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="#111111"
+                android:padding="10dp"
+                android:textColor="#F2F2F2"
+                android:textIsSelectable="true"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="one-time recovery codes (send to them, delete from sent):"
+                android:textColor="#888888"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/recovery_codes_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="#111111"
+                android:padding="10dp"
+                android:textColor="#CCCCCC"
+                android:textIsSelectable="true"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/share_codes_btn"
+                    style="@style/GhostBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="share / email codes" />
+
+                <Button
+                    android:id="@+id/copy_codes_btn"
+                    style="@style/GhostBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="copy" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/verify_code_input"
+                style="@style/MonoInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="live 6-digit code from their app"
+                android:inputType="number"
+                android:singleLine="true" />
+
+            <Button
+                android:id="@+id/verify_seal_btn"
+                style="@style/MonoBtn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="verify &amp; seal" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/sealed_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="#111111"
+            android:padding="14dp"
+            android:text="already sealed. secret is hidden forever."
+            android:textColor="#BDBDBD"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/ob_msg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#CCCCCC"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/done_btn"
+            style="@style/GhostBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="back to home" />
+
+    </LinearLayout>
+</ScrollView>
