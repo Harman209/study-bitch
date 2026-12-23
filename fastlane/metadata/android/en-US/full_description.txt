@@ -1,0 +1,8 @@
+a lightweight, open-source distraction blocker for android with zero trackers and zero ads.
+
+- blocks distracting apps using an accessibility service.
+- reads browser url bars and visible text to catch blocked domains, strict allowlist misses, and cold-turkey style keywords.
+- blocks youtube shorts inside the youtube app while leaving normal lecture videos alone.
+- locks settings behind device admin and an in-app settings guard.
+- unlocks only with a rotating 6-digit totp code from a friend's authenticator app (or one-time recovery codes they hold).
+- supports optional study schedules (off by default, editable only when unlocked) and timed session locks.

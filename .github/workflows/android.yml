@@ -2,9 +2,10 @@ name: build android apk
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "android/**"
+      - "fastlane/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
