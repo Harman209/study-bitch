@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>study, bitch — settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <div>
+          <h1>study, bitch</h1>
+          <p class="sub" id="lock-note">checking lock status...</p>
+        </div>
+        <span class="badge" id="status-badge">locked</span>
+      </header>
+
+      <section class="panel">
+        <h2>mode &amp; tab action</h2>
+        <div class="grid-2">
+          <label>
+            blocking mode
+            <select id="mode">
+              <option value="blocklist">blocklist (default)</option>
+              <option value="allowlist">strict allowlist</option>
+            </select>
+          </label>
+          <label>
+            when a tab is blocked
+            <select id="tab-action">
+              <option value="redirect">redirect to blocked page</option>
+              <option value="close">close tab</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>youtube unhook (built-in)</h2>
+        <div class="checks">
+          <label><input type="checkbox" data-unhook="home" /> hide home feed</label>
+          <label><input type="checkbox" data-unhook="sidebar" /> hide watch sidebar</label>
+          <label><input type="checkbox" data-unhook="shorts" /> hide &amp; block shorts</label>
+          <label><input type="checkbox" data-unhook="comments" /> hide comments</label>
+          <label><input type="checkbox" data-unhook="endscreens" /> hide end screens</label>
+          <label><input type="checkbox" data-unhook="autoplay" /> kill autoplay &amp; live chat</label>
+          <label><input type="checkbox" data-unhook="notifications" /> hide bell badge &amp; trending</label>
+          <label><input type="checkbox" data-unhook="redirectShortsToWatch" /> redirect /shorts/ to regular watch player</label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>blocklist (one domain or path per line)</h2>
+        <textarea id="blocklist" rows="10" spellcheck="false"></textarea>
+      </section>
+
+      <section class="panel">
+        <h2>allowlist (used in strict allowlist mode)</h2>
+        <textarea id="allowlist" rows="8" spellcheck="false"></textarea>
+      </section>
+
+      <div class="save-bar">
+        <button id="save-btn" type="button">save changes</button>
+        <span id="msg" class="msg"></span>
+      </div>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

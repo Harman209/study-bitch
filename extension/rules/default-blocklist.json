@@ -1,0 +1,34 @@
+{
+  "blocklist": [
+    "instagram.com",
+    "x.com",
+    "twitter.com",
+    "reddit.com",
+    "tiktok.com",
+    "facebook.com",
+    "threads.net",
+    "twitch.tv",
+    "netflix.com",
+    "primevideo.com",
+    "hotstar.com",
+    "pinterest.com",
+    "tumblr.com",
+    "9gag.com",
+    "discord.com",
+    "youtube.com/shorts"
+  ],
+  "allowlist": [
+    "scholar.google.com",
+    "arxiv.org",
+    "wikipedia.org",
+    "github.com",
+    "stackoverflow.com",
+    "developer.mozilla.org",
+    "youtube.com",
+    "docs.google.com",
+    "drive.google.com",
+    "notion.so",
+    "localhost",
+    "127.0.0.1"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "study, bitch",
+  "version": "0.1.0",
+  "description": "blocks distractions, strips youtube, and stays locked until your friend sends a 2fa code.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "declarativeNetRequest",
+    "nativeMessaging",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "study, bitch",
+    "default_popup": "pages/popup.html"
+  },
+  "options_page": "pages/options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://youtube.com/*"
+      ],
+      "css": [
+        "content/unhook.css"
+      ],
+      "js": [
+        "content/unhook.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "pages/blocked.html",
+        "pages/blocked.css",
+        "pages/blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

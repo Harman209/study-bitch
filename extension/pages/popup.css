@@ -1,0 +1,133 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 300px;
+  background: #0a0a0a;
+  color: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  text-transform: lowercase;
+  padding: 16px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dot {
+  border: 1px solid #f2f2f2;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.dot.unlocked {
+  border-color: #555;
+  color: #aaa;
+}
+
+.card {
+  border: 1px solid #262626;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.label {
+  color: #777;
+}
+
+.controls {
+  margin-bottom: 12px;
+}
+
+.unlock-box {
+  border-top: 1px solid #262626;
+  padding-top: 12px;
+}
+
+.sub {
+  color: #888;
+  margin-bottom: 8px;
+}
+
+input, select {
+  width: 100%;
+  background: #111;
+  color: #f2f2f2;
+  border: 1px solid #333;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+  margin-bottom: 8px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #f2f2f2;
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+}
+
+.inline select {
+  width: 44%;
+  margin-bottom: 0;
+}
+
+button {
+  width: 100%;
+  background: #f2f2f2;
+  color: #0a0a0a;
+  border: 1px solid #f2f2f2;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-transform: lowercase;
+}
+
+button:hover {
+  background: #d9d9d9;
+}
+
+.msg {
+  min-height: 16px;
+  color: #bbb;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.foot {
+  border-top: 1px solid #1f1f1f;
+  margin-top: 12px;
+  padding-top: 10px;
+  text-align: center;
+}
+
+a {
+  color: #888;
+  text-decoration: none;
+}
+
+a:hover {
+  color: #f2f2f2;
+}

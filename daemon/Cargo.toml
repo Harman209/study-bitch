@@ -1,0 +1,24 @@
+[package]
+name = "study-bitch"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "linux-first distraction blocker with built-in youtube unhook and totp-locked daemon"
+
+[[bin]]
+name = "study-bitch"
+path = "src/main.rs"
+
+[dependencies]
+getrandom = "0.2"
+hmac = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,360 @@
+use crate::config::{
+    atomic_write, load_install_meta, load_state, normalize_list, save_state, AppState, DIST_DIR,
+    RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
+};
+use crate::policy;
+use crate::totp::{self, Secrets};
+use serde_json::{json, Value};
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+pub fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+pub fn load_secrets() -> Result<Secrets, String> {
+    let raw = fs::read_to_string(SECRETS_FILE)
+        .map_err(|_| "not set up yet. run: sudo study-bitch setup".to_string())?;
+    serde_json::from_str::<Secrets>(&raw).map_err(|e| format!("corrupt secrets file: {}", e))
+}
+
+pub fn save_secrets(secrets: &Secrets) -> Result<(), String> {
+    let bytes = serde_json::to_vec_pretty(secrets).map_err(|e| e.to_string())?;
+    atomic_write(Path::new(SECRETS_FILE), &bytes, 0o600).map_err(|e| e.to_string())
+}
+
+fn state_to_value(state: &AppState) -> Value {
+    json!({
+        "locked": state.locked,
+        "mode": state.mode,
+        "tab_action": state.tab_action,
+        "unlocked_until": state.unlocked_until,
+        "blocklist": state.blocklist,
+        "allowlist": state.allowlist,
+        "unhook": state.unhook,
+    })
+}
+
+fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
+    let action = req.get("action").and_then(|v| v.as_str()).unwrap_or("");
+    let mut state = shared.lock().unwrap();
+
+    match action {
+        "get_status" => json!({ "ok": true, "state": state_to_value(&state) }),
+        "lock" => {
+            state.locked = true;
+            state.unlocked_until = None;
+            let _ = save_state(Path::new(STATE_FILE), &state);
+            let _ = policy::apply_policies(&state);
+            json!({ "ok": true, "state": state_to_value(&state) })
+        }
+        "unlock" => {
+            let code = req.get("code").and_then(|v| v.as_str()).unwrap_or("");
+            let minutes = req
+                .get("minutes")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(30)
+                .clamp(1, 240);
+
+            let mut secrets = match load_secrets() {
+                Ok(s) => s,
+                Err(e) => return json!({ "ok": false, "error": e }),
+            };
+
+            let now = now_secs();
+            let result = totp::verify_code_with_backoff(&mut secrets, code, now);
+            let _ = save_secrets(&secrets);
+
+            match result {
+                Ok(method) => {
+                    state.locked = false;
+                    state.unlocked_until = Some(now + minutes * 60);
+                    let _ = save_state(Path::new(STATE_FILE), &state);
+                    let _ = policy::apply_policies(&state);
+                    json!({
+                        "ok": true,
+                        "method": method,
+                        "state": state_to_value(&state)
+                    })
+                }
+                Err(err) => json!({ "ok": false, "error": err }),
+            }
+        }
+        "set_mode" => {
+            let target = req.get("mode").and_then(|v| v.as_str()).unwrap_or("blocklist");
+            if state.locked && state.mode == "allowlist" && target == "blocklist" {
+                return json!({
+                    "ok": false,
+                    "error": "locked: switching back from allowlist needs a 2fa code."
+                });
+            }
+            state.mode = if target == "allowlist" {
+                "allowlist".to_string()
+            } else {
+                "blocklist".to_string()
+            };
+            let _ = save_state(Path::new(STATE_FILE), &state);
+            let _ = policy::apply_policies(&state);
+            json!({ "ok": true, "state": state_to_value(&state) })
+        }
+        "update_rules" => {
+            let req_mode = req.get("mode").and_then(|v| v.as_str());
+            let req_tab = req.get("tab_action").and_then(|v| v.as_str());
+            let req_block = req.get("blocklist").and_then(|v| v.as_array()).map(|arr| {
+                let raw: Vec<String> = arr
+                    .iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect();
+                normalize_list(&raw)
+            });
+            let req_allow = req.get("allowlist").and_then(|v| v.as_array()).map(|arr| {
+                let raw: Vec<String> = arr
+                    .iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect();
+                normalize_list(&raw)
+            });
+
+            if state.locked {
+                // while locked, only allow tightening changes
+                if let Some(m) = req_mode {
+                    if state.mode == "allowlist" && m != "allowlist" {
+                        return json!({
+                            "ok": false,
+                            "error": "locked: can't loosen from allowlist without 2fa."
+                        });
+                    }
+                    if m == "allowlist" {
+                        state.mode = "allowlist".to_string();
+                    }
+                }
+                if let Some(new_block) = req_block {
+                    for entry in new_block {
+                        if !state.blocklist.contains(&entry) {
+                            state.blocklist.push(entry);
+                        }
+                    }
+                }
+                if let Some(new_allow) = req_allow {
+                    state.allowlist.retain(|e| new_allow.contains(e));
+                }
+                if let Some(uh) = req.get("unhook").and_then(|v| v.as_object()) {
+                    if uh.get("home").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.home = true;
+                    }
+                    if uh.get("sidebar").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.sidebar = true;
+                    }
+                    if uh.get("shorts").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.shorts = true;
+                    }
+                    if uh.get("comments").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.comments = true;
+                    }
+                    if uh.get("endscreens").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.endscreens = true;
+                    }
+                    if uh.get("autoplay").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.autoplay = true;
+                    }
+                    if uh.get("notifications").and_then(|v| v.as_bool()) == Some(true) {
+                        state.unhook.notifications = true;
+                    }
+                    if uh.get("redirectShortsToWatch").and_then(|v| v.as_bool()) == Some(false) {
+                        state.unhook.redirect_shorts_to_watch = false;
+                    }
+                }
+                if let Some(t) = req_tab {
+                    if t == "close" {
+                        state.tab_action = "close".to_string();
+                    }
+                }
+            } else {
+                // unlocked: full edits allowed
+                if let Some(m) = req_mode {
+                    state.mode = if m == "allowlist" {
+                        "allowlist".to_string()
+                    } else {
+                        "blocklist".to_string()
+                    };
+                }
+                if let Some(t) = req_tab {
+                    state.tab_action = if t == "close" {
+                        "close".to_string()
+                    } else {
+                        "redirect".to_string()
+                    };
+                }
+                if let Some(new_block) = req_block {
+                    state.blocklist = new_block;
+                }
+                if let Some(new_allow) = req_allow {
+                    state.allowlist = new_allow;
+                }
+                if let Some(uh) = req.get("unhook") {
+                    if let Ok(parsed) = serde_json::from_value(uh.clone()) {
+                        state.unhook = parsed;
+                    }
+                }
+            }
+
+            let _ = save_state(Path::new(STATE_FILE), &state);
+            let _ = policy::apply_policies(&state);
+            json!({ "ok": true, "state": state_to_value(&state) })
+        }
+        "verify_uninstall" => {
+            let code = req.get("code").and_then(|v| v.as_str()).unwrap_or("");
+            let mut secrets = match load_secrets() {
+                Ok(s) => s,
+                Err(e) => return json!({ "ok": false, "error": e }),
+            };
+            let res = totp::verify_code_with_backoff(&mut secrets, code, now_secs());
+            let _ = save_secrets(&secrets);
+            match res {
+                Ok(method) => json!({ "ok": true, "method": method }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        _ => json!({ "ok": false, "error": "unknown action" }),
+    }
+}
+
+fn handle_unix_client(stream: UnixStream, shared: Arc<Mutex<AppState>>) {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut line = String::new();
+    if reader.read_line(&mut line).is_ok() && !line.trim().is_empty() {
+        let req: Value = serde_json::from_str(&line).unwrap_or_else(|_| json!({}));
+        let resp = handle_request(req, &shared);
+        let mut out = stream;
+        let _ = writeln!(out, "{}", resp);
+        let _ = out.flush();
+    }
+}
+
+fn serve_http_updates(port: u16) {
+    let addr = format!("127.0.0.1:{}", port);
+    let listener = match TcpListener::bind(&addr) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("study-bitchd: update server bind failed on {}: {}", addr, e);
+            return;
+        }
+    };
+    for incoming in listener.incoming().flatten() {
+        thread::spawn(move || handle_http_conn(incoming));
+    }
+}
+
+fn handle_http_conn(mut stream: TcpStream) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let mut buf = [0u8; 1024];
+    let n = stream.read(&mut buf).unwrap_or(0);
+    if n == 0 {
+        return;
+    }
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let first_line = req.lines().next().unwrap_or("");
+    let path = first_line.split_whitespace().nth(1).unwrap_or("/");
+
+    let (file_path, content_type) = match path {
+        "/updates.xml" => (format!("{}/updates.xml", DIST_DIR), "application/xml"),
+        "/study-bitch.crx" => (
+            format!("{}/study-bitch.crx", DIST_DIR),
+            "application/x-chrome-extension",
+        ),
+        _ => {
+            let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+            return;
+        }
+    };
+
+    match fs::read(&file_path) {
+        Ok(body) => {
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                content_type,
+                body.len()
+            );
+            let _ = stream.write_all(header.as_bytes());
+            let _ = stream.write_all(&body);
+        }
+        Err(_) => {
+            let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+        }
+    }
+}
+
+pub fn run_daemon() -> Result<(), String> {
+    fs::create_dir_all(STATE_DIR).map_err(|e| e.to_string())?;
+    fs::create_dir_all(RUN_DIR).map_err(|e| e.to_string())?;
+
+    let mut state = load_state(Path::new(STATE_FILE));
+    if let Some(meta) = load_install_meta() {
+        state.extension_id = meta.extension_id;
+        state.update_port = meta.update_port;
+        state.block_devtools_when_locked = meta.block_devtools_when_locked;
+    }
+
+    let port = state.update_port;
+    let _ = save_state(Path::new(STATE_FILE), &state);
+    let _ = policy::apply_policies(&state);
+
+    let shared = Arc::new(Mutex::new(state));
+
+    // auto-relock timer thread
+    let timer_state = Arc::clone(&shared);
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_secs(5));
+        let mut s = timer_state.lock().unwrap();
+        if !s.locked {
+            if let Some(until) = s.unlocked_until {
+                if now_secs() >= until {
+                    s.locked = true;
+                    s.unlocked_until = None;
+                    let _ = save_state(Path::new(STATE_FILE), &s);
+                    let _ = policy::apply_policies(&s);
+                }
+            }
+        }
+    });
+
+    // localhost CRX update manifest server
+    thread::spawn(move || serve_http_updates(port));
+
+    // unix socket listener
+    let _ = fs::remove_file(SOCKET_PATH);
+    let listener = UnixListener::bind(SOCKET_PATH).map_err(|e| e.to_string())?;
+    // readable/writable so the unprivileged native-host bridge can talk to the daemon
+    // (no secrets are ever returned over this socket)
+    let _ = fs::set_permissions(SOCKET_PATH, fs::Permissions::from_mode(0o666));
+
+    for incoming in listener.incoming().flatten() {
+        let s = Arc::clone(&shared);
+        thread::spawn(move || handle_unix_client(incoming, s));
+    }
+    Ok(())
+}
+
+pub fn send_rpc(req: &Value) -> Result<Value, String> {
+    let mut stream = UnixStream::connect(SOCKET_PATH)
+        .map_err(|_| "daemon isn't running. check: systemctl status study-bitchd".to_string())?;
+    let mut msg = serde_json::to_string(req).map_err(|e| e.to_string())?;
+    msg.push('\n');
+    stream.write_all(msg.as_bytes()).map_err(|e| e.to_string())?;
+    stream.flush().map_err(|e| e.to_string())?;
+
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    reader.read_line(&mut line).map_err(|e| e.to_string())?;
+    serde_json::from_str(&line).map_err(|e| e.to_string())
+}

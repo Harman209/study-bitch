@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>study, bitch</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <span class="name">study, bitch</span>
+      <span class="dot" id="status-badge">locked</span>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <span class="label">mode</span>
+        <span id="mode-text">blocklist</span>
+      </div>
+      <div class="row">
+        <span class="label">daemon</span>
+        <span id="daemon-text">checking...</span>
+      </div>
+      <div class="row" id="timer-row" hidden>
+        <span class="label">relocks in</span>
+        <span id="timer-text">--:--</span>
+      </div>
+    </section>
+
+    <section class="controls" id="locked-controls">
+      <button id="switch-allowlist" type="button">strict allowlist on</button>
+    </section>
+
+    <section class="controls" id="unlocked-controls" hidden>
+      <button id="lock-now" type="button">lock now</button>
+    </section>
+
+    <section class="unlock-box" id="unlock-box">
+      <p class="sub">unlock with friend's code</p>
+      <input
+        id="code-input"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        placeholder="6-digit totp or recovery code"
+      />
+      <div class="inline">
+        <select id="duration-select">
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <button id="unlock-btn" type="button">unlock</button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </section>
+
+    <footer class="foot">
+      <a href="options.html" target="_blank">settings &amp; lists</a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

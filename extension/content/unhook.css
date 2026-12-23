@@ -1,0 +1,79 @@
+/*
+ * youtube declutter stylesheet for study, bitch.
+ * adapted from mit-licensed selector patterns (youtube-hidden-shorts,
+ * remove-youtube-shorts) and community unhook/rein rules.
+ * gated by html[data-sb-unhook="on"] + per-feature attributes.
+ */
+
+/* home feed */
+html[data-sb-unhook="on"][data-sb-hide-home="1"] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+html[data-sb-unhook="on"][data-sb-hide-home="1"] ytd-browse[page-subtype="home"] #contents.ytd-rich-grid-renderer,
+html[data-sb-unhook="on"][data-sb-hide-home="1"] ytd-browse[page-subtype="home"] yt-chip-cloud-renderer {
+  display: none !important;
+}
+
+/* recommended watch sidebar + related */
+html[data-sb-unhook="on"][data-sb-hide-sidebar="1"] #related,
+html[data-sb-unhook="on"][data-sb-hide-sidebar="1"] ytd-watch-next-secondary-results-renderer,
+html[data-sb-unhook="on"][data-sb-hide-sidebar="1"] #secondary-inner ytd-compact-video-renderer,
+html[data-sb-unhook="on"][data-sb-hide-sidebar="1"] #secondary-inner ytd-reel-shelf-renderer {
+  display: none !important;
+}
+
+/* shorts shelves, nav links, grid items, and search cards */
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-reel-shelf-renderer,
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-rich-shelf-renderer[is-shorts],
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-guide-entry-renderer:has(a[href^="/shorts"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] yt-tab-shape[tab-title="Shorts"],
+html[data-sb-unhook="on"][data-sb-hide-shorts="1"] grid-shelf-view-model:has(a[href^="/shorts/"]) {
+  display: none !important;
+}
+
+/* comments */
+html[data-sb-unhook="on"][data-sb-hide-comments="1"] #comments,
+html[data-sb-unhook="on"][data-sb-hide-comments="1"] ytd-comments {
+  display: none !important;
+}
+
+/* end screens & video wall overlays */
+html[data-sb-unhook="on"][data-sb-hide-endscreens="1"] .ytp-ce-element,
+html[data-sb-unhook="on"][data-sb-hide-endscreens="1"] .ytp-endscreen-content,
+html[data-sb-unhook="on"][data-sb-hide-endscreens="1"] .html5-endscreen,
+html[data-sb-unhook="on"][data-sb-hide-endscreens="1"] .ytp-cards-teaser,
+html[data-sb-unhook="on"][data-sb-hide-endscreens="1"] .ytp-pause-overlay {
+  display: none !important;
+}
+
+/* autoplay button & live chat */
+html[data-sb-unhook="on"][data-sb-hide-autoplay="1"] .ytp-autonav-toggle-button-container,
+html[data-sb-unhook="on"][data-sb-hide-autoplay="1"] #chat,
+html[data-sb-unhook="on"][data-sb-hide-autoplay="1"] ytd-live-chat-frame {
+  display: none !important;
+}
+
+/* notification bell badge + explore/trending */
+html[data-sb-unhook="on"][data-sb-hide-notifications="1"] ytd-notification-topbar-button-renderer .yt-spec-icon-badge-shape__badge,
+html[data-sb-unhook="on"][data-sb-hide-notifications="1"] ytd-guide-entry-renderer:has(a[href="/feed/trending"]),
+html[data-sb-unhook="on"][data-sb-hide-notifications="1"] ytd-guide-entry-renderer:has(a[href="/feed/explore"]) {
+  display: none !important;
+}
+
+/* minimal empty-home note when home feed is hidden */
+html[data-sb-unhook="on"][data-sb-hide-home="1"] ytd-browse[page-subtype="home"] #primary::before {
+  content: "home feed is off. search for the lecture you actually need.";
+  display: block;
+  margin: 12vh auto 0;
+  max-width: 420px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: #888;
+  text-transform: lowercase;
+}
