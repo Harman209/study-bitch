@@ -84,7 +84,7 @@
       <!-- step 4: friend's authenticator qr -->
       <section class="step" data-step="3" hidden>
         <h1>scan this on your friend's phone.</h1>
-        <p class="lead">she holds the 2fa code and the recovery codes. once sealed, the secret is wiped from the browser forever.</p>
+        <p class="lead">they hold the 2fa code and the recovery codes. once sealed, the secret is wiped from the browser forever.</p>
 
         <div id="qr-loading" class="cli-box">
           <p class="cli-label">connecting to daemon...</p>
@@ -107,7 +107,7 @@
             <div class="qr-side">
               <p class="cli-label">manual secret</p>
               <code id="qr-secret" class="secret"></code>
-              <p class="cli-label" style="margin-top: 14px">one-time recovery codes (send to her, delete from sent)</p>
+              <p class="cli-label" style="margin-top: 14px">one-time recovery codes (send to them, delete from sent)</p>
               <div class="codes" id="recovery-codes"></div>
               <div class="share-row">
                 <input id="friend-email" type="email" autocomplete="off" placeholder="friend's email (optional)" />
@@ -117,7 +117,7 @@
             </div>
           </div>
           <div class="verify-row">
-            <input id="verify-code" type="text" inputmode="numeric" autocomplete="off" placeholder="live 6-digit code from her app" />
+            <input id="verify-code" type="text" inputmode="numeric" autocomplete="off" placeholder="live 6-digit code from their app" />
             <button type="button" id="verify-btn">verify &amp; seal</button>
           </div>
           <p class="msg" id="qr-msg"></p>

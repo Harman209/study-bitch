@@ -4,7 +4,7 @@ a lightweight linux distraction blocker for chromium and brave that actually sta
 
 i built this with ai to help myself stop getting sucked into youtube rabbit holes, pirate movie tabs, and endless scrolling when i'm supposed to be studying. open-sourcing it in case someone else needs the same kind of lock.
 
-it blocks distracting sites, catches bad urls and tab titles by keyword (cold turkey style), strips youtube automatically, disables incognito with managed browser policies, and locks everything behind a tiny root-owned rust daemon. the only way to unlock it early is a 6-digit code from a friend's authenticator app (or a one-time recovery code she holds).
+it blocks distracting sites, catches bad urls and tab titles by keyword (cold turkey style), strips youtube automatically, disables incognito with managed browser policies, and locks everything behind a tiny root-owned rust daemon. the only way to unlock it early is a 6-digit code from a friend's authenticator app (or a one-time recovery code they hold).
 
 ---
 
@@ -39,8 +39,8 @@ after install:
 1. go to `brave://policy` (or `chrome://policy`) and click **reload policies**.
 2. the onboarding wizard opens automatically (or open `chrome-extension://<ext_id>/pages/onboarding.html`).
 3. pick your mode, block packs, allowlist packs, and youtube unhook toggles.
-4. on step 4, have your friend scan the qr code in any authenticator app (aegis, 2fas, google auth, etc.). send her the 8 one-time recovery codes (there's an email + copy button right there) and delete them from your sent folder.
-5. enter one live 6-digit code from her phone to seal the setup.
+4. on step 4, have your friend scan the qr code in any authenticator app (aegis, 2fas, google auth, etc.). send them the 8 one-time recovery codes (there's an email + copy button right there) and delete them from your sent folder.
+5. enter one live 6-digit code from their phone to seal the setup.
 
 ## honest threat model
 

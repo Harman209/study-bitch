@@ -116,7 +116,7 @@ async function loadQrSetup() {
 verifyBtn.addEventListener("click", async () => {
   const code = verifyCodeInput.value.trim();
   if (!code) {
-    qrMsg.textContent = "enter the 6-digit code from her app first.";
+    qrMsg.textContent = "enter the 6-digit code from their app first.";
     return;
   }
   qrMsg.textContent = "checking...";

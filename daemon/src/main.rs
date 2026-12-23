@@ -39,7 +39,7 @@ fn cmd_setup() -> Result<(), String> {
     let uri = build_otpauth_uri(&secret, &account);
     let (plain_codes, recovery_hashes) = generate_recovery_codes(8);
 
-    println!("\nhave your friend scan this in her authenticator app (google auth, aegis, 2fas, etc):\n");
+    println!("\nhave your friend scan this in their authenticator app (google auth, aegis, 2fas, etc):\n");
     let qr_ok = Command::new("qrencode")
         .args(["-t", "ANSIUTF8", &uri])
         .status()
@@ -51,14 +51,14 @@ fn cmd_setup() -> Result<(), String> {
     println!("uri:    {}", uri);
     println!("secret: {}", secret);
 
-    println!("\nemergency backup codes (one-time use, send these to her and don't save them):");
+    println!("\nemergency backup codes (one-time use, send these to them and don't save them):");
     for code in &plain_codes {
         println!("  {}", code);
     }
 
     println!();
     loop {
-        let test = prompt("enter the live 6-digit code from her app to seal setup: ");
+        let test = prompt("enter the live 6-digit code from their app to seal setup: ");
         if let Some(step) = verify_totp(&secret, &test, now_secs(), None, 1) {
             let secrets = Secrets {
                 secret_base32: secret,
