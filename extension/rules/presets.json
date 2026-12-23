@@ -1,0 +1,251 @@
+{
+  "block_packs": [
+    {
+      "id": "social",
+      "name": "social media",
+      "desc": "feeds, reels, and endless scrolling",
+      "domains": [
+        "instagram.com",
+        "x.com",
+        "twitter.com",
+        "facebook.com",
+        "threads.net",
+        "tiktok.com",
+        "snapchat.com",
+        "linkedin.com",
+        "pinterest.com",
+        "tumblr.com",
+        "bsky.app",
+        "mastodon.social"
+      ],
+      "keywords": ["reels", "for you"]
+    },
+    {
+      "id": "forums",
+      "name": "forums & rabbit holes",
+      "desc": "threads, memes, and comment spirals",
+      "domains": [
+        "reddit.com",
+        "9gag.com",
+        "imgur.com",
+        "quora.com",
+        "news.ycombinator.com",
+        "4chan.org",
+        "buzzfeed.com",
+        "boredpanda.com"
+      ],
+      "keywords": ["memes", "shitpost"]
+    },
+    {
+      "id": "chat",
+      "name": "chat & communities",
+      "desc": "group chats and pings that break focus",
+      "domains": [
+        "discord.com",
+        "web.whatsapp.com",
+        "web.telegram.org",
+        "messenger.com",
+        "slack.com",
+        "groupme.com"
+      ],
+      "keywords": []
+    },
+    {
+      "id": "streaming",
+      "name": "streaming & movies",
+      "desc": "ott platforms, anime, streams, and free mirror sites",
+      "domains": [
+        "netflix.com",
+        "primevideo.com",
+        "hotstar.com",
+        "disneyplus.com",
+        "hulu.com",
+        "max.com",
+        "hbomax.com",
+        "jiocinema.com",
+        "sonyliv.com",
+        "crunchyroll.com",
+        "twitch.tv",
+        "kick.com",
+        "dailymotion.com",
+        "vimeo.com"
+      ],
+      "keywords": [
+        "free online",
+        "watch free",
+        "full movie",
+        "123movies",
+        "fmovies"
+      ]
+    },
+    {
+      "id": "yt_distractions",
+      "name": "youtube distractions",
+      "desc": "kills shorts and catches comedy/gaming videos by title",
+      "domains": [
+        "youtube.com/shorts"
+      ],
+      "keywords": [
+        "full game",
+        "playthrough",
+        "walkthrough",
+        "stand up comedy",
+        "standup comedy",
+        "reaction video",
+        "prank",
+        "highlights"
+      ]
+    },
+    {
+      "id": "gaming",
+      "name": "gaming",
+      "desc": "game stores and browser time-wasters",
+      "domains": [
+        "store.steampowered.com",
+        "steamcommunity.com",
+        "epicgames.com",
+        "roblox.com",
+        "chess.com",
+        "lichess.org",
+        "poki.com",
+        "crazygames.com",
+        "miniclip.com",
+        "itch.io",
+        "ign.com"
+      ],
+      "keywords": []
+    },
+    {
+      "id": "shopping",
+      "name": "shopping & impulse",
+      "desc": "stores and price-checking loops",
+      "domains": [
+        "amazon.com",
+        "amazon.in",
+        "flipkart.com",
+        "myntra.com",
+        "ajio.com",
+        "meesho.com",
+        "ebay.com",
+        "aliexpress.com",
+        "etsy.com",
+        "zara.com",
+        "nike.com",
+        "hm.com"
+      ],
+      "keywords": []
+    },
+    {
+      "id": "news",
+      "name": "news & doomscroll",
+      "desc": "breaking news and endless opinion feeds",
+      "domains": [
+        "bbc.com",
+        "cnn.com",
+        "ndtv.com",
+        "timesofindia.indiatimes.com",
+        "indiatoday.in",
+        "theguardian.com",
+        "nytimes.com",
+        "washingtonpost.com",
+        "theverge.com",
+        "medium.com",
+        "substack.com"
+      ],
+      "keywords": ["breaking news"]
+    },
+    {
+      "id": "adult",
+      "name": "adult / nsfw",
+      "desc": "major adult sites and keyword guards",
+      "domains": [
+        "pornhub.com",
+        "xvideos.com",
+        "xnxx.com",
+        "xhamster.com",
+        "redtube.com",
+        "youporn.com",
+        "spankbang.com",
+        "eporner.com",
+        "onlyfans.com",
+        "chaturbate.com",
+        "erome.com",
+        "aznude.com",
+        "rule34.xxx",
+        "nhentai.net"
+      ],
+      "keywords": [
+        "porn",
+        "nsfw",
+        "xxx",
+        "hentai",
+        "nude"
+      ]
+    }
+  ],
+  "allow_packs": [
+    {
+      "id": "study",
+      "name": "study & college",
+      "desc": "lectures, docs, papers, and exam portals",
+      "domains": [
+        "meet.google.com",
+        "drive.google.com",
+        "docs.google.com",
+        "slides.google.com",
+        "sheets.google.com",
+        "classroom.google.com",
+        "scholar.google.com",
+        "arxiv.org",
+        "wikipedia.org",
+        "khanacademy.org",
+        "notion.so",
+        "overleaf.com",
+        "nta.ac.in",
+        "youtube.com"
+      ]
+    },
+    {
+      "id": "dev",
+      "name": "coding & dev",
+      "desc": "repos, docs, and local servers",
+      "domains": [
+        "github.com",
+        "gitlab.com",
+        "stackoverflow.com",
+        "developer.mozilla.org",
+        "docs.rs",
+        "crates.io",
+        "npmjs.com",
+        "pypi.org",
+        "leetcode.com",
+        "codeforces.com",
+        "localhost",
+        "127.0.0.1"
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "ai study helpers",
+      "desc": "chatbots and research assistants",
+      "domains": [
+        "chatgpt.com",
+        "claude.ai",
+        "gemini.google.com",
+        "aistudio.google.com",
+        "perplexity.ai",
+        "notebooklm.google.com"
+      ]
+    },
+    {
+      "id": "mail",
+      "name": "email",
+      "desc": "only enable if you need it for college/work",
+      "domains": [
+        "mail.google.com",
+        "outlook.live.com",
+        "proton.me"
+      ]
+    }
+  ]
+}

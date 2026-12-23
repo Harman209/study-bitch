@@ -5,6 +5,8 @@ const tabActionEl = document.getElementById("tab-action");
 const blocklistEl = document.getElementById("blocklist");
 const allowlistEl = document.getElementById("allowlist");
 const keywordsEl = document.getElementById("keywords");
+const blockPackChips = document.getElementById("block-pack-chips");
+const allowPackChips = document.getElementById("allow-pack-chips");
 const saveBtn = document.getElementById("save-btn");
 const msgEl = document.getElementById("msg");
 const unhookBoxes = [...document.querySelectorAll("input[data-unhook]")];
@@ -41,6 +43,58 @@ function sendAction(payload) {
     chrome.runtime.sendMessage({ type: "daemon_action", payload }, resolve);
   });
 }
+
+function mergeLines(textarea, items) {
+  const existing = parseLines(textarea.value);
+  const seen = new Set(existing.map((s) => s.toLowerCase()));
+  let added = 0;
+  for (const item of items || []) {
+    const k = item.trim().toLowerCase();
+    if (k && !seen.has(k)) {
+      existing.push(k);
+      seen.add(k);
+      added++;
+    }
+  }
+  textarea.value = existing.join("\n");
+  return added;
+}
+
+async function loadPresetChips() {
+  try {
+    const res = await fetch(chrome.runtime.getURL("rules/presets.json"));
+    const data = await res.json();
+
+    for (const pack of data.block_packs || []) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn";
+      btn.textContent = `+ ${pack.name} (${pack.domains.length})`;
+      btn.addEventListener("click", () => {
+        const dAdded = mergeLines(blocklistEl, pack.domains);
+        const kAdded = mergeLines(keywordsEl, pack.keywords || []);
+        msgEl.textContent = `added ${dAdded} sites, ${kAdded} keywords from "${pack.name}". hit save changes.`;
+      });
+      blockPackChips.appendChild(btn);
+    }
+
+    for (const pack of data.allow_packs || []) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn";
+      btn.textContent = `+ ${pack.name} (${pack.domains.length})`;
+      btn.addEventListener("click", () => {
+        const added = mergeLines(allowlistEl, pack.domains);
+        msgEl.textContent = `added ${added} sites from "${pack.name}". hit save changes.`;
+      });
+      allowPackChips.appendChild(btn);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+loadPresetChips();
 
 chrome.runtime.sendMessage({ type: "sync" }, (res) => {
   if (res && res.state) render(res.state);

@@ -136,6 +136,58 @@ button:hover {
   font-size: 12px;
 }
 
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.panel-head h2 {
+  margin-bottom: 0;
+}
+
+.rerun {
+  color: #888;
+  font-size: 11px;
+  text-decoration: none;
+  border-bottom: 1px solid #333;
+}
+
+.rerun:hover {
+  color: #f2f2f2;
+  border-color: #f2f2f2;
+}
+
+.hint {
+  color: #666;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  background: transparent;
+  color: #ccc;
+  border: 1px solid #333;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-transform: lowercase;
+}
+
+.chip-btn:hover {
+  border-color: #f2f2f2;
+  color: #f2f2f2;
+  background: #141414;
+}
+
 @media (max-width: 600px) {
   .grid-2, .checks {
     grid-template-columns: 1fr;

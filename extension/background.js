@@ -205,8 +205,14 @@ async function init() {
   chrome.alarms.create(POLL_ALARM, { periodInMinutes: 0.25 });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  init();
+chrome.runtime.onInstalled.addListener(async (details) => {
+  await init();
+  if (details.reason === "install") {
+    const saved = await chrome.storage.local.get("sb_onboarded");
+    if (!saved || !saved.sb_onboarded) {
+      chrome.tabs.create({ url: chrome.runtime.getURL("pages/onboarding.html") }).catch(() => {});
+    }
+  }
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -252,6 +258,31 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === "sync") {
       const updated = await syncWithDaemon();
       sendResponse({ ok: true, state: updated });
+      return;
+    }
+
+    if (msg.type === "save_onboarding") {
+      const p = msg.payload || {};
+      const nativeRes = await sendNative(p);
+      if (nativeRes.ok && nativeRes.state) {
+        await applyRemoteState(nativeRes.state);
+        sendResponse({ ok: true, daemonConnected: true, state });
+        return;
+      }
+      // offline/preview fallback: persist locally so the user sees their picks immediately
+      state = {
+        ...state,
+        mode: p.mode === "allowlist" ? "allowlist" : "blocklist",
+        blocklist: Array.isArray(p.blocklist) ? normalizeList(p.blocklist) : state.blocklist,
+        allowlist: Array.isArray(p.allowlist) ? normalizeList(p.allowlist) : state.allowlist,
+        keywords: Array.isArray(p.keywords) ? normalizeKeywords(p.keywords) : state.keywords,
+        unhook: p.unhook ? { ...DEFAULT_STATE.unhook, ...p.unhook } : state.unhook,
+        daemonConnected: false
+      };
+      await saveCachedState();
+      await syncDnrRules();
+      await broadcastToYoutube();
+      sendResponse({ ok: true, daemonConnected: false, state });
       return;
     }
 

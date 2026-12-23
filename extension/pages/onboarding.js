@@ -1,0 +1,216 @@
+const TOTAL_STEPS = 4;
+let step = 0;
+let presets = { block_packs: [], allow_packs: [] };
+let mode = "blocklist";
+
+const selectedBlockPacks = new Set(["social", "forums", "streaming", "yt_distractions"]);
+const selectedAllowPacks = new Set(["study", "dev", "ai"]);
+const disabledBlockItems = new Set(); // "packId::value"
+const disabledAllowItems = new Set(); // "packId::value"
+
+const stepSections = [...document.querySelectorAll(".step")];
+const stepLabel = document.getElementById("step-label");
+const progressBar = document.getElementById("progress-bar");
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+const finishBtn = document.getElementById("finish-btn");
+const blockContainer = document.getElementById("block-packs");
+const allowContainer = document.getElementById("allow-packs");
+const summaryEl = document.getElementById("summary");
+const finalMsg = document.getElementById("final-msg");
+
+function renderStep() {
+  stepSections.forEach((el, idx) => {
+    el.hidden = idx !== step;
+  });
+  stepLabel.textContent = `step ${step + 1} / ${TOTAL_STEPS}`;
+  progressBar.style.width = `${((step + 1) / TOTAL_STEPS) * 100}%`;
+  prevBtn.hidden = step === 0;
+  nextBtn.hidden = step === TOTAL_STEPS - 1;
+  finishBtn.hidden = step !== TOTAL_STEPS - 1;
+  if (step === TOTAL_STEPS - 1) renderSummary();
+}
+
+function renderPacks(container, packs, selectedSet, disabledSet, isBlock) {
+  container.innerHTML = "";
+  for (const pack of packs) {
+    const isSel = selectedSet.has(pack.id);
+    const card = document.createElement("div");
+    card.className = `pack${isSel ? " selected" : ""}`;
+
+    const head = document.createElement("div");
+    head.className = "pack-head";
+
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = isSel;
+    cb.addEventListener("change", () => {
+      if (cb.checked) selectedSet.add(pack.id);
+      else selectedSet.delete(pack.id);
+      card.classList.toggle("selected", cb.checked);
+    });
+
+    const meta = document.createElement("div");
+    meta.className = "pack-meta";
+    const name = document.createElement("span");
+    name.className = "pack-name";
+    name.textContent = pack.name;
+    const desc = document.createElement("span");
+    desc.className = "pack-desc";
+    const countText = isBlock && pack.keywords?.length
+      ? `${pack.domains.length} sites · ${pack.keywords.length} keywords`
+      : `${pack.domains.length} sites`;
+    desc.textContent = `${pack.desc} (${countText})`;
+    meta.append(name, desc);
+    label.append(cb, meta);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "pack-toggle";
+    toggle.textContent = "view";
+
+    const itemsWrap = document.createElement("div");
+    itemsWrap.className = "pack-items";
+    itemsWrap.hidden = true;
+
+    const addChip = (value, isKw) => {
+      const key = `${pack.id}::${isKw ? "kw:" : ""}${value}`;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `chip${isKw ? " kw" : ""}${disabledSet.has(key) ? " off" : ""}`;
+      chip.textContent = isKw ? `kw: ${value}` : value;
+      chip.addEventListener("click", () => {
+        if (disabledSet.has(key)) disabledSet.delete(key);
+        else disabledSet.add(key);
+        chip.classList.toggle("off");
+      });
+      itemsWrap.appendChild(chip);
+    };
+
+    for (const d of pack.domains || []) addChip(d, false);
+    if (isBlock) {
+      for (const kw of pack.keywords || []) addChip(kw, true);
+    }
+
+    toggle.addEventListener("click", () => {
+      itemsWrap.hidden = !itemsWrap.hidden;
+      toggle.textContent = itemsWrap.hidden ? "view" : "hide";
+    });
+
+    head.append(label, toggle);
+    card.append(head, itemsWrap);
+    container.appendChild(card);
+  }
+}
+
+function collectSelections() {
+  const blocklist = new Set();
+  const keywords = new Set();
+  const allowlist = new Set();
+
+  for (const pack of presets.block_packs) {
+    if (!selectedBlockPacks.has(pack.id)) continue;
+    for (const d of pack.domains || []) {
+      if (!disabledBlockItems.has(`${pack.id}::${d}`)) blocklist.add(d);
+    }
+    for (const kw of pack.keywords || []) {
+      if (!disabledBlockItems.has(`${pack.id}::kw:${kw}`)) keywords.add(kw);
+    }
+  }
+
+  for (const pack of presets.allow_packs) {
+    if (!selectedAllowPacks.has(pack.id)) continue;
+    for (const d of pack.domains || []) {
+      if (!disabledAllowItems.has(`${pack.id}::${d}`)) allowlist.add(d);
+    }
+  }
+
+  const unhook = {};
+  for (const box of document.querySelectorAll('#unhook-checks input[data-unhook]')) {
+    unhook[box.getAttribute("data-unhook")] = box.checked;
+  }
+
+  return {
+    mode,
+    blocklist: [...blocklist],
+    keywords: [...keywords],
+    allowlist: [...allowlist],
+    unhook
+  };
+}
+
+function renderSummary() {
+  const sel = collectSelections();
+  summaryEl.innerHTML = `
+    <div class="stat"><span class="k">mode</span><span class="v">${sel.mode}</span></div>
+    <div class="stat"><span class="k">blocked sites</span><span class="v">${sel.blocklist.length}</span></div>
+    <div class="stat"><span class="k">keywords</span><span class="v">${sel.keywords.length}</span></div>
+    <div class="stat"><span class="k">allowlisted sites</span><span class="v">${sel.allowlist.length}</span></div>
+  `;
+}
+
+document.querySelectorAll(".mode-grid .card").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    mode = btn.getAttribute("data-mode");
+    document.querySelectorAll(".mode-grid .card").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+  });
+});
+
+prevBtn.addEventListener("click", () => {
+  if (step > 0) {
+    step--;
+    renderStep();
+  }
+});
+
+nextBtn.addEventListener("click", () => {
+  if (step < TOTAL_STEPS - 1) {
+    step++;
+    renderStep();
+  }
+});
+
+finishBtn.addEventListener("click", async () => {
+  const sel = collectSelections();
+  finalMsg.textContent = "saving...";
+
+  // save locally as well so preview/unpacked mode immediately reflects choices
+  await chrome.storage.local.set({ sb_onboarded: true });
+
+  chrome.runtime.sendMessage(
+    {
+      type: "save_onboarding",
+      payload: {
+        action: "update_rules",
+        mode: sel.mode,
+        tab_action: "redirect",
+        blocklist: sel.blocklist,
+        allowlist: sel.allowlist,
+        keywords: sel.keywords,
+        unhook: sel.unhook
+      }
+    },
+    (res) => {
+      if (res?.daemonConnected) {
+        finalMsg.textContent = "saved to daemon. you're locked in.";
+      } else {
+        finalMsg.textContent = "saved locally. run sudo ./install.sh && sudo study-bitch setup to seal the 2fa lock.";
+      }
+      setTimeout(() => {
+        location.href = chrome.runtime.getURL("pages/options.html");
+      }, 900);
+    }
+  );
+});
+
+async function init() {
+  const res = await fetch(chrome.runtime.getURL("rules/presets.json"));
+  presets = await res.json();
+  renderPacks(blockContainer, presets.block_packs, selectedBlockPacks, disabledBlockItems, true);
+  renderPacks(allowContainer, presets.allow_packs, selectedAllowPacks, disabledAllowItems, false);
+  renderStep();
+}
+
+init();

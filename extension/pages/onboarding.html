@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>study, bitch — setup</title>
+    <link rel="stylesheet" href="onboarding.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top">
+        <span class="brand">study, bitch</span>
+        <span class="step-label" id="step-label">step 1 / 4</span>
+      </header>
+
+      <div class="progress">
+        <div class="bar" id="progress-bar"></div>
+      </div>
+
+      <!-- step 1: mode -->
+      <section class="step" data-step="0">
+        <h1>pick how strict you want it.</h1>
+        <p class="lead">you can always tighten this later. loosening needs your friend's 2fa code.</p>
+        <div class="mode-grid">
+          <button type="button" class="card selectable active" data-mode="blocklist">
+            <strong>blocklist (default)</strong>
+            <span>blocks the packs and keywords you pick. everything else stays open.</span>
+          </button>
+          <button type="button" class="card selectable" data-mode="allowlist">
+            <strong>strict allowlist</strong>
+            <span>blocks the entire internet except the study packs you pick. zero loopholes.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- step 2: block packs -->
+      <section class="step" data-step="1" hidden>
+        <h1>what do you want blocked?</h1>
+        <p class="lead">select pack names. expand any pack to see or toggle single sites &amp; keywords.</p>
+        <div class="pack-list" id="block-packs"></div>
+      </section>
+
+      <!-- step 3: allow packs & youtube unhook -->
+      <section class="step" data-step="2" hidden>
+        <h1>keep these open &amp; strip youtube.</h1>
+        <p class="lead">allowlist packs matter most in strict allowlist mode. unhook turns on whenever locked.</p>
+        <h2 class="section-title">allowlist packs</h2>
+        <div class="pack-list" id="allow-packs"></div>
+
+        <h2 class="section-title">youtube unhook</h2>
+        <div class="checks" id="unhook-checks">
+          <label><input type="checkbox" data-unhook="home" checked /> hide home feed</label>
+          <label><input type="checkbox" data-unhook="sidebar" checked /> hide watch sidebar</label>
+          <label><input type="checkbox" data-unhook="shorts" checked /> hide &amp; block shorts</label>
+          <label><input type="checkbox" data-unhook="comments" checked /> hide comments</label>
+          <label><input type="checkbox" data-unhook="endscreens" checked /> hide end screens</label>
+          <label><input type="checkbox" data-unhook="autoplay" checked /> kill autoplay &amp; live chat</label>
+          <label><input type="checkbox" data-unhook="notifications" checked /> hide bell badge &amp; trending</label>
+          <label><input type="checkbox" data-unhook="redirectShortsToWatch" /> redirect /shorts/ to watch player</label>
+        </div>
+      </section>
+
+      <!-- step 4: review & seal -->
+      <section class="step" data-step="3" hidden>
+        <h1>ready to lock it down?</h1>
+        <p class="lead">review what you picked, save it, then seal your friend's authenticator app in terminal if you haven't yet.</p>
+
+        <div class="summary" id="summary"></div>
+
+        <div class="cli-box">
+          <p class="cli-label">to seal the 2fa lock (friend's phone):</p>
+          <code>sudo ./install.sh &amp;&amp; sudo study-bitch setup</code>
+        </div>
+
+        <p class="msg" id="final-msg"></p>
+      </section>
+
+      <footer class="nav">
+        <button type="button" class="ghost" id="prev-btn" hidden>back</button>
+        <span class="spacer"></span>
+        <button type="button" id="next-btn">next</button>
+        <button type="button" id="finish-btn" hidden>save &amp; finish</button>
+      </footer>
+    </main>
+    <script src="onboarding.js"></script>
+  </body>
+</html>

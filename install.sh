@@ -61,5 +61,9 @@ systemctl enable --now study-bitchd.service
 
 echo ""
 echo "installed. extension id: $EXT_ID"
-echo "now run onboarding with your friend's authenticator app:"
-echo "  sudo study-bitch setup"
+echo ""
+echo "next steps:"
+echo "  1. seal your friend's authenticator app:"
+echo "     sudo study-bitch setup"
+echo "  2. restart chromium/brave — onboarding opens automatically at:"
+echo "     chrome-extension://$EXT_ID/pages/onboarding.html"
