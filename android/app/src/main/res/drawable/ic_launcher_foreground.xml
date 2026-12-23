@@ -4,18 +4,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- subtle rounded lock shackle + solid body, crisp monochrome -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#F2F2F2"
-        android:strokeWidth="5.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.2"
         android:strokeLineCap="round"
-        android:pathData="M41,49 V41 A13,13 0 0,1 67,41 V49" />
-    <path
-        android:fillColor="#F2F2F2"
-        android:pathData="M34,49 h40 a6,6 0 0,1 6,6 v17 a6,6 0 0,1 -6,6 h-40 a6,6 0 0,1 -6,-6 v-17 a6,6 0 0,1 6,-6 z" />
-    <!-- keyhole cutout -->
-    <path
-        android:fillColor="#0A0A0A"
-        android:pathData="M54,58 a4.2,4.2 0 1,1 0,8.4 a4.2,4.2 0 1,1 0,-8.4 z M52,64 h4 v7 a2,2 0 0,1 -4,0 z" />
+        android:strokeLineJoin="round"
+        android:pathData="M62.5,45.5 C61.2,40.8 57.6,38.5 53.0,38.5 C47.6,38.5 43.8,41.6 43.8,46.0 C43.8,50.8 47.9,52.4 53.6,53.9 C59.8,55.5 64.5,57.4 64.5,63.2 C64.5,68.6 59.8,72.2 53.2,72.2 C47.0,72.2 42.6,69.1 41.2,64.0" />
 </vector>
