@@ -138,6 +138,7 @@ pub fn totp_code_at_step(secret_b32: &str, step: u64, digits: u32) -> Result<Str
     Ok(format!("{:0width$}", code, width = digits as usize))
 }
 
+#[cfg(test)]
 pub fn totp_code(secret_b32: &str, unix_secs: u64) -> Result<String, String> {
     totp_code_at_step(secret_b32, unix_secs / 30, 6)
 }
