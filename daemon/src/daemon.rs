@@ -370,7 +370,8 @@ fn handle_http_conn(mut stream: TcpStream) {
     }
     let req = String::from_utf8_lossy(&buf[..n]);
     let first_line = req.lines().next().unwrap_or("");
-    let path = first_line.split_whitespace().nth(1).unwrap_or("/");
+    let raw_path = first_line.split_whitespace().nth(1).unwrap_or("/");
+    let path = raw_path.split('?').next().unwrap_or("/");
 
     let (file_path, content_type) = match path {
         "/updates.xml" => (format!("{}/updates.xml", DIST_DIR), "application/xml"),
