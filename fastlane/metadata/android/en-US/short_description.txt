@@ -1,0 +1,1 @@
+blocks distracting apps, urls, and keywords behind a friend's 2fa code.
