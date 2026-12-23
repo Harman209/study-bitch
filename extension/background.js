@@ -1,4 +1,4 @@
-import { evaluateUrl, normalizeList } from "./lib/matcher.js";
+import { evaluateUrl, normalizeKeywords, normalizeList } from "./lib/matcher.js";
 
 const NATIVE_HOST = "com.study_bitch.host";
 const POLL_ALARM = "study_bitch_poll";
@@ -10,6 +10,7 @@ const DEFAULT_STATE = {
   unlockedUntil: null,
   blocklist: [],
   allowlist: [],
+  keywords: [],
   unhook: {
     home: true,
     sidebar: true,
@@ -31,6 +32,7 @@ async function loadDefaults() {
     const data = await res.json();
     DEFAULT_STATE.blocklist = normalizeList(data.blocklist);
     DEFAULT_STATE.allowlist = normalizeList(data.allowlist);
+    DEFAULT_STATE.keywords = normalizeKeywords(data.keywords);
   } catch {
     // ignore
   }
@@ -143,7 +145,7 @@ async function sweepTabs() {
     if (!tab.id || !tab.url) continue;
     if (tab.url.startsWith(selfPrefix)) continue;
 
-    const verdict = evaluateUrl(tab.url, state);
+    const verdict = evaluateUrl(tab.url, state, tab.title || "");
     if (!verdict.blocked) continue;
 
     if (state.tabAction === "close") {
@@ -173,6 +175,7 @@ async function applyRemoteState(remote) {
     unlockedUntil: remote.unlocked_until ?? null,
     blocklist: Array.isArray(remote.blocklist) ? normalizeList(remote.blocklist) : state.blocklist,
     allowlist: Array.isArray(remote.allowlist) ? normalizeList(remote.allowlist) : state.allowlist,
+    keywords: Array.isArray(remote.keywords) ? normalizeKeywords(remote.keywords) : state.keywords,
     unhook: remote.unhook ? { ...DEFAULT_STATE.unhook, ...remote.unhook } : state.unhook,
     daemonConnected: true
   };
@@ -219,9 +222,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (!state.locked) return;
   const url = changeInfo.url || tab.url;
+  const title = changeInfo.title || tab.title || "";
   if (!url || url.startsWith(chrome.runtime.getURL(""))) return;
 
-  const verdict = evaluateUrl(url, state);
+  const verdict = evaluateUrl(url, state, title);
   if (!verdict.blocked) return;
 
   if (state.tabAction === "close") {

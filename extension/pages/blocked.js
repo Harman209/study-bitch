@@ -10,6 +10,9 @@ const urlEl = document.getElementById("blocked-url");
 if (reason === "shorts") {
   headline.textContent = "no shorts right now.";
   detail.textContent = "youtube unhook is on while locked.";
+} else if (reason === "keyword") {
+  headline.textContent = "caught a keyword.";
+  detail.textContent = matched ? `matched keyword: "${matched}"` : "url or tab title hit a blocked keyword.";
 } else if (reason === "allowlist") {
   headline.textContent = "not on your study list.";
   detail.textContent = "strict allowlist mode is on.";

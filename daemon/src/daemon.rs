@@ -1,6 +1,6 @@
 use crate::config::{
-    atomic_write, load_install_meta, load_state, normalize_list, save_state, AppState, DIST_DIR,
-    RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
+    atomic_write, load_install_meta, load_state, normalize_keywords, normalize_list, save_state,
+    AppState, DIST_DIR, RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
 };
 use crate::policy;
 use crate::totp::{self, Secrets};
@@ -41,6 +41,7 @@ fn state_to_value(state: &AppState) -> Value {
         "unlocked_until": state.unlocked_until,
         "blocklist": state.blocklist,
         "allowlist": state.allowlist,
+        "keywords": state.keywords,
         "unhook": state.unhook,
     })
 }
@@ -124,6 +125,13 @@ fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
                     .collect();
                 normalize_list(&raw)
             });
+            let req_keywords = req.get("keywords").and_then(|v| v.as_array()).map(|arr| {
+                let raw: Vec<String> = arr
+                    .iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect();
+                normalize_keywords(&raw)
+            });
 
             if state.locked {
                 // while locked, only allow tightening changes
@@ -147,6 +155,13 @@ fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
                 }
                 if let Some(new_allow) = req_allow {
                     state.allowlist.retain(|e| new_allow.contains(e));
+                }
+                if let Some(new_kw) = req_keywords {
+                    for kw in new_kw {
+                        if !state.keywords.contains(&kw) {
+                            state.keywords.push(kw);
+                        }
+                    }
                 }
                 if let Some(uh) = req.get("unhook").and_then(|v| v.as_object()) {
                     if uh.get("home").and_then(|v| v.as_bool()) == Some(true) {
@@ -200,6 +215,9 @@ fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
                 }
                 if let Some(new_allow) = req_allow {
                     state.allowlist = new_allow;
+                }
+                if let Some(new_kw) = req_keywords {
+                    state.keywords = new_kw;
                 }
                 if let Some(uh) = req.get("unhook") {
                     if let Ok(parsed) = serde_json::from_value(uh.clone()) {

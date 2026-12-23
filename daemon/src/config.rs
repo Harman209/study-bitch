@@ -72,6 +72,8 @@ pub struct AppState {
     pub unlocked_until: Option<u64>,
     pub blocklist: Vec<String>,
     pub allowlist: Vec<String>,
+    #[serde(default = "default_keywords")]
+    pub keywords: Vec<String>,
     pub unhook: UnhookConfig,
     pub extension_id: String,
     pub update_port: u16,
@@ -87,6 +89,7 @@ impl Default for AppState {
             unlocked_until: None,
             blocklist: default_blocklist(),
             allowlist: default_allowlist(),
+            keywords: default_keywords(),
             unhook: UnhookConfig::default(),
             extension_id: String::new(),
             update_port: default_update_port(),
@@ -137,6 +140,34 @@ pub fn default_allowlist() -> Vec<String> {
     .iter()
     .map(|s| s.to_string())
     .collect()
+}
+
+pub fn default_keywords() -> Vec<String> {
+    [
+        "free online",
+        "watch free",
+        "full movie",
+        "full game",
+        "playthrough",
+        "stand up comedy",
+        "standup comedy",
+        "reels",
+        "memes",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect()
+}
+
+pub fn normalize_keywords(list: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for item in list {
+        let clean = item.trim().to_lowercase();
+        if !clean.is_empty() && !out.contains(&clean) {
+            out.push(clean);
+        }
+    }
+    out
 }
 
 pub fn normalize_entry(raw: &str) -> String {

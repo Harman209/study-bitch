@@ -4,6 +4,7 @@ const modeEl = document.getElementById("mode");
 const tabActionEl = document.getElementById("tab-action");
 const blocklistEl = document.getElementById("blocklist");
 const allowlistEl = document.getElementById("allowlist");
+const keywordsEl = document.getElementById("keywords");
 const saveBtn = document.getElementById("save-btn");
 const msgEl = document.getElementById("msg");
 const unhookBoxes = [...document.querySelectorAll("input[data-unhook]")];
@@ -27,6 +28,7 @@ function render(state) {
   tabActionEl.value = state.tabAction === "close" ? "close" : "redirect";
   blocklistEl.value = (state.blocklist || []).join("\n");
   allowlistEl.value = (state.allowlist || []).join("\n");
+  keywordsEl.value = (state.keywords || []).join("\n");
 
   for (const box of unhookBoxes) {
     const key = box.getAttribute("data-unhook");
@@ -57,6 +59,7 @@ saveBtn.addEventListener("click", async () => {
     tab_action: tabActionEl.value,
     blocklist: parseLines(blocklistEl.value),
     allowlist: parseLines(allowlistEl.value),
+    keywords: parseLines(keywordsEl.value),
     unhook
   });
 

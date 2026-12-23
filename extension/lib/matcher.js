@@ -58,11 +58,30 @@ export function entryMatches(target, rawEntry) {
   return target.host === entry || target.host.endsWith("." + entry);
 }
 
+export function normalizeKeyword(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  return raw.trim().toLowerCase();
+}
+
+export function normalizeKeywords(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const clean = normalizeKeyword(item);
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
 /**
- * evaluates whether a url should be blocked given the current state.
+ * evaluates whether a url (and optional tab title) should be blocked.
  * returns { blocked: boolean, reason: string | null, matched: string | null }
  */
-export function evaluateUrl(rawUrl, state) {
+export function evaluateUrl(rawUrl, state, title = "") {
   if (!state || !state.locked) {
     return { blocked: false, reason: null, matched: null };
   }
@@ -75,6 +94,18 @@ export function evaluateUrl(rawUrl, state) {
   const mode = state.mode === "allowlist" ? "allowlist" : "blocklist";
   const blocklist = normalizeList(state.blocklist);
   const allowlist = normalizeList(state.allowlist);
+  const keywords = normalizeKeywords(state.keywords);
+
+  // cold turkey-style keyword check against full url and tab title
+  if (keywords.length > 0) {
+    const haystackUrl = String(rawUrl || "").toLowerCase();
+    const haystackTitle = String(title || "").toLowerCase();
+    for (const kw of keywords) {
+      if (haystackUrl.includes(kw) || (haystackTitle && haystackTitle.includes(kw))) {
+        return { blocked: true, reason: "keyword", matched: kw };
+      }
+    }
+  }
 
   // explicit path/domain blocks always win (e.g. youtube.com/shorts while youtube.com is allowed)
   for (const entry of blocklist) {
