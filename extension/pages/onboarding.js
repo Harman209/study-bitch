@@ -1,12 +1,14 @@
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
+const QR_STEP = 3;
 let step = 0;
 let presets = { block_packs: [], allow_packs: [] };
 let mode = "blocklist";
+let qrLoaded = false;
 
 const selectedBlockPacks = new Set(["social", "forums", "streaming", "yt_distractions"]);
 const selectedAllowPacks = new Set(["study", "dev", "ai"]);
-const disabledBlockItems = new Set(); // "packId::value"
-const disabledAllowItems = new Set(); // "packId::value"
+const disabledBlockItems = new Set();
+const disabledAllowItems = new Set();
 
 const stepSections = [...document.querySelectorAll(".step")];
 const stepLabel = document.getElementById("step-label");
@@ -19,6 +21,17 @@ const allowContainer = document.getElementById("allow-packs");
 const summaryEl = document.getElementById("summary");
 const finalMsg = document.getElementById("final-msg");
 
+const qrLoading = document.getElementById("qr-loading");
+const qrSealed = document.getElementById("qr-sealed");
+const qrOffline = document.getElementById("qr-offline");
+const qrReady = document.getElementById("qr-ready");
+const qrSvg = document.getElementById("qr-svg");
+const qrSecret = document.getElementById("qr-secret");
+const recoveryCodesEl = document.getElementById("recovery-codes");
+const verifyCodeInput = document.getElementById("verify-code");
+const verifyBtn = document.getElementById("verify-btn");
+const qrMsg = document.getElementById("qr-msg");
+
 function renderStep() {
   stepSections.forEach((el, idx) => {
     el.hidden = idx !== step;
@@ -28,8 +41,76 @@ function renderStep() {
   prevBtn.hidden = step === 0;
   nextBtn.hidden = step === TOTAL_STEPS - 1;
   finishBtn.hidden = step !== TOTAL_STEPS - 1;
-  if (step === TOTAL_STEPS - 1) renderSummary();
+
+  if (step === QR_STEP && !qrLoaded) {
+    loadQrSetup();
+  }
+  if (step === TOTAL_STEPS - 1) {
+    renderSummary();
+  }
 }
+
+function sendDaemonAction(payload) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: "daemon_action", payload }, resolve);
+  });
+}
+
+async function loadQrSetup() {
+  qrLoaded = true;
+  qrLoading.hidden = false;
+  qrSealed.hidden = true;
+  qrOffline.hidden = true;
+  qrReady.hidden = true;
+
+  const res = await sendDaemonAction({ action: "setup_begin" });
+  qrLoading.hidden = true;
+
+  if (!res) {
+    qrOffline.hidden = false;
+    return;
+  }
+
+  if (res.ok && res.qr_svg) {
+    qrSvg.innerHTML = res.qr_svg;
+    qrSecret.textContent = res.secret || "";
+    recoveryCodesEl.innerHTML = "";
+    for (const c of res.recovery_codes || []) {
+      const span = document.createElement("span");
+      span.textContent = c;
+      recoveryCodesEl.appendChild(span);
+    }
+    qrReady.hidden = false;
+    return;
+  }
+
+  if (res.error === "already sealed.") {
+    qrSealed.hidden = false;
+  } else {
+    qrOffline.hidden = false;
+  }
+}
+
+verifyBtn.addEventListener("click", async () => {
+  const code = verifyCodeInput.value.trim();
+  if (!code) {
+    qrMsg.textContent = "enter the 6-digit code from her app first.";
+    return;
+  }
+  qrMsg.textContent = "checking...";
+  const res = await sendDaemonAction({ action: "setup_confirm", code });
+  if (res?.ok) {
+    qrReady.hidden = true;
+    qrSealed.hidden = false;
+    qrMsg.textContent = "sealed.";
+  } else {
+    qrMsg.textContent = res?.error || "wrong code.";
+  }
+});
+
+verifyCodeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") verifyBtn.click();
+});
 
 function renderPacks(container, packs, selectedSet, disabledSet, isBlock) {
   container.innerHTML = "";
@@ -175,8 +256,6 @@ nextBtn.addEventListener("click", () => {
 finishBtn.addEventListener("click", async () => {
   const sel = collectSelections();
   finalMsg.textContent = "saving...";
-
-  // save locally as well so preview/unpacked mode immediately reflects choices
   await chrome.storage.local.set({ sb_onboarded: true });
 
   chrome.runtime.sendMessage(
@@ -196,7 +275,7 @@ finishBtn.addEventListener("click", async () => {
       if (res?.daemonConnected) {
         finalMsg.textContent = "saved to daemon. you're locked in.";
       } else {
-        finalMsg.textContent = "saved locally. run sudo ./install.sh && sudo study-bitch setup to seal the 2fa lock.";
+        finalMsg.textContent = "saved locally. install the daemon to seal the 2fa lock.";
       }
       setTimeout(() => {
         location.href = chrome.runtime.getURL("pages/options.html");

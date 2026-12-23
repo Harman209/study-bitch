@@ -41,20 +41,29 @@ if you have `sudo` on your laptop, nothing local is 100% unbreakable against roo
 
 ## quick start
 
+one-line install (clones, builds the rust daemon, packs the extension, starts systemd, and opens browser onboarding with the qr code right inside):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Harman209/study-bitch/main/install.sh | sudo bash
+```
+
+or from a local clone:
+
 ```bash
 git clone https://github.com/Harman209/study-bitch.git
 cd study-bitch
 cd daemon && cargo build --release && cd ..
-chmod +x install.sh uninstall.sh
 sudo ./install.sh
-sudo study-bitch setup
 ```
 
-during `sudo study-bitch setup`:
-1. have your friend scan the qr code (or enter the `otpauth://` uri / secret) in any authenticator app (aegis, 2fas, google authenticator, etc.).
-2. send her the 8 one-time recovery codes and don't keep a copy yourself.
-3. enter one live 6-digit code from her phone to seal `/etc/study-bitch/secrets.json` (`0600 root:root`).
-4. restart chromium or brave.
+inside the browser onboarding wizard:
+1. pick your mode (`blocklist` or `strict allowlist`).
+2. select preset block packs & keywords (expand any pack to toggle single items).
+3. pick allowlist packs & youtube unhook toggles.
+4. have your friend scan the monochrome qr code right on screen, send her the 8 one-time recovery codes, and enter one live 6-digit code to seal `/etc/study-bitch/secrets.json` (`0600 root:root`).
+5. save & restart chromium/brave if needed.
+
+(cli fallback if you prefer terminal setup: `sudo study-bitch setup`.)
 
 ## cli
 

@@ -177,6 +177,7 @@ async function applyRemoteState(remote) {
     allowlist: Array.isArray(remote.allowlist) ? normalizeList(remote.allowlist) : state.allowlist,
     keywords: Array.isArray(remote.keywords) ? normalizeKeywords(remote.keywords) : state.keywords,
     unhook: remote.unhook ? { ...DEFAULT_STATE.unhook, ...remote.unhook } : state.unhook,
+    sealed: remote.sealed ?? state.sealed,
     daemonConnected: true
   };
   await saveCachedState();

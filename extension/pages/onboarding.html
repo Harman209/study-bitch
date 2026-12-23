@@ -10,7 +10,7 @@
     <main class="wrap">
       <header class="top">
         <span class="brand">study, bitch</span>
-        <span class="step-label" id="step-label">step 1 / 4</span>
+        <span class="step-label" id="step-label">step 1 / 5</span>
       </header>
 
       <div class="progress">
@@ -60,18 +60,49 @@
         </div>
       </section>
 
-      <!-- step 4: review & seal -->
+      <!-- step 4: friend's authenticator qr -->
       <section class="step" data-step="3" hidden>
-        <h1>ready to lock it down?</h1>
-        <p class="lead">review what you picked, save it, then seal your friend's authenticator app in terminal if you haven't yet.</p>
+        <h1>scan this on your friend's phone.</h1>
+        <p class="lead">she holds the 2fa code and the recovery codes. once sealed, the secret is wiped from the browser forever.</p>
 
-        <div class="summary" id="summary"></div>
-
-        <div class="cli-box">
-          <p class="cli-label">to seal the 2fa lock (friend's phone):</p>
-          <code>sudo ./install.sh &amp;&amp; sudo study-bitch setup</code>
+        <div id="qr-loading" class="cli-box">
+          <p class="cli-label">connecting to daemon...</p>
         </div>
 
+        <div id="qr-sealed" class="cli-box" hidden>
+          <p class="cli-label">already sealed.</p>
+          <p class="note">your friend's authenticator app is already linked. hit next to finish.</p>
+        </div>
+
+        <div id="qr-offline" class="cli-box" hidden>
+          <p class="cli-label">daemon not installed yet (preview mode)</p>
+          <p class="note">run this in terminal to install and generate a real qr right here:</p>
+          <code>curl -fsSL https://raw.githubusercontent.com/Harman209/study-bitch/main/install.sh | sudo bash</code>
+        </div>
+
+        <div id="qr-ready" hidden>
+          <div class="qr-layout">
+            <div class="qr-box" id="qr-svg"></div>
+            <div class="qr-side">
+              <p class="cli-label">manual secret</p>
+              <code id="qr-secret" class="secret"></code>
+              <p class="cli-label" style="margin-top: 14px">one-time recovery codes (send to her, don't keep)</p>
+              <div class="codes" id="recovery-codes"></div>
+            </div>
+          </div>
+          <div class="verify-row">
+            <input id="verify-code" type="text" inputmode="numeric" autocomplete="off" placeholder="live 6-digit code from her app" />
+            <button type="button" id="verify-btn">verify &amp; seal</button>
+          </div>
+          <p class="msg" id="qr-msg"></p>
+        </div>
+      </section>
+
+      <!-- step 5: review & finish -->
+      <section class="step" data-step="4" hidden>
+        <h1>ready to lock it down?</h1>
+        <p class="lead">review what you picked and save it.</p>
+        <div class="summary" id="summary"></div>
         <p class="msg" id="final-msg"></p>
       </section>
 

@@ -3,7 +3,9 @@ use crate::config::{
     AppState, DIST_DIR, RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
 };
 use crate::policy;
-use crate::totp::{self, Secrets};
+use crate::totp::{self, RecoveryHash, Secrets};
+use qrcode::render::svg;
+use qrcode::QrCode;
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -33,6 +35,33 @@ pub fn save_secrets(secrets: &Secrets) -> Result<(), String> {
     atomic_write(Path::new(SECRETS_FILE), &bytes, 0o600).map_err(|e| e.to_string())
 }
 
+struct PendingSetup {
+    secret: String,
+    uri: String,
+    plain_codes: Vec<String>,
+    recovery_hashes: Vec<RecoveryHash>,
+}
+
+struct DaemonCtx {
+    state: AppState,
+    pending_setup: Option<PendingSetup>,
+}
+
+fn is_sealed() -> bool {
+    Path::new(SECRETS_FILE).exists()
+}
+
+fn render_qr_svg(uri: &str) -> Result<String, String> {
+    let code = QrCode::new(uri.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(code
+        .render::<svg::Color>()
+        .min_dimensions(220, 220)
+        .dark_color(svg::Color("#0a0a0a"))
+        .light_color(svg::Color("#f2f2f2"))
+        .quiet_zone(true)
+        .build())
+}
+
 fn state_to_value(state: &AppState) -> Value {
     json!({
         "locked": state.locked,
@@ -43,15 +72,74 @@ fn state_to_value(state: &AppState) -> Value {
         "allowlist": state.allowlist,
         "keywords": state.keywords,
         "unhook": state.unhook,
+        "sealed": is_sealed(),
     })
 }
 
-fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
+fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
     let action = req.get("action").and_then(|v| v.as_str()).unwrap_or("");
-    let mut state = shared.lock().unwrap();
+    let mut ctx = shared.lock().unwrap();
+    let state = &mut ctx.state;
 
     match action {
-        "get_status" => json!({ "ok": true, "state": state_to_value(&state) }),
+        "get_status" => json!({ "ok": true, "state": state_to_value(state) }),
+        "setup_begin" => {
+            if is_sealed() {
+                return json!({ "ok": false, "error": "already sealed." });
+            }
+            let pending = ctx.pending_setup.get_or_insert_with(|| {
+                let secret = totp::generate_secret();
+                let uri = totp::build_otpauth_uri(&secret, "study-bitch");
+                let (plain_codes, recovery_hashes) = totp::generate_recovery_codes(8);
+                PendingSetup {
+                    secret,
+                    uri,
+                    plain_codes,
+                    recovery_hashes,
+                }
+            });
+            let qr_svg = match render_qr_svg(&pending.uri) {
+                Ok(s) => s,
+                Err(e) => return json!({ "ok": false, "error": e }),
+            };
+            json!({
+                "ok": true,
+                "uri": pending.uri,
+                "secret": pending.secret,
+                "qr_svg": qr_svg,
+                "recovery_codes": pending.plain_codes,
+            })
+        }
+        "setup_confirm" => {
+            if is_sealed() {
+                return json!({ "ok": false, "error": "already sealed." });
+            }
+            let code = req.get("code").and_then(|v| v.as_str()).unwrap_or("");
+            let (secret, hashes) = match ctx.pending_setup.as_ref() {
+                Some(p) => (p.secret.clone(), p.recovery_hashes.clone()),
+                None => return json!({ "ok": false, "error": "start setup first." }),
+            };
+            if let Some(step) = totp::verify_totp(&secret, code, now_secs(), None, 1) {
+                let secrets = Secrets {
+                    secret_base32: secret,
+                    last_step: Some(step),
+                    recovery_hashes: hashes,
+                    failed_attempts: 0,
+                    locked_out_until: 0,
+                };
+                if let Err(e) = save_secrets(&secrets) {
+                    return json!({ "ok": false, "error": e });
+                }
+                ctx.pending_setup = None;
+                ctx.state.locked = true;
+                ctx.state.unlocked_until = None;
+                let _ = save_state(Path::new(STATE_FILE), &ctx.state);
+                let _ = policy::apply_policies(&ctx.state);
+                json!({ "ok": true, "state": state_to_value(&ctx.state) })
+            } else {
+                json!({ "ok": false, "error": "code didn't match. check phone clock and try again." })
+            }
+        }
         "lock" => {
             state.locked = true;
             state.unlocked_until = None;
@@ -247,7 +335,7 @@ fn handle_request(req: Value, shared: &Arc<Mutex<AppState>>) -> Value {
     }
 }
 
-fn handle_unix_client(stream: UnixStream, shared: Arc<Mutex<AppState>>) {
+fn handle_unix_client(stream: UnixStream, shared: Arc<Mutex<DaemonCtx>>) {
     let mut reader = BufReader::new(stream.try_clone().unwrap());
     let mut line = String::new();
     if reader.read_line(&mut line).is_ok() && !line.trim().is_empty() {
@@ -327,20 +415,24 @@ pub fn run_daemon() -> Result<(), String> {
     let _ = save_state(Path::new(STATE_FILE), &state);
     let _ = policy::apply_policies(&state);
 
-    let shared = Arc::new(Mutex::new(state));
+    let shared = Arc::new(Mutex::new(DaemonCtx {
+        state,
+        pending_setup: None,
+    }));
 
     // auto-relock timer thread
     let timer_state = Arc::clone(&shared);
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(5));
-        let mut s = timer_state.lock().unwrap();
+        let mut ctx = timer_state.lock().unwrap();
+        let s = &mut ctx.state;
         if !s.locked {
             if let Some(until) = s.unlocked_until {
                 if now_secs() >= until {
                     s.locked = true;
                     s.unlocked_until = None;
-                    let _ = save_state(Path::new(STATE_FILE), &s);
-                    let _ = policy::apply_policies(&s);
+                    let _ = save_state(Path::new(STATE_FILE), s);
+                    let _ = policy::apply_policies(s);
                 }
             }
         }
