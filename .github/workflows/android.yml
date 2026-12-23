@@ -26,14 +26,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
 
-      - name: run unit tests and build debug apk
-        run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - name: accept android sdk licenses and run build
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          gradle testDebugUnitTest assembleDebug --no-daemon
 
       - name: upload apk artifact
         uses: actions/upload-artifact@v4
