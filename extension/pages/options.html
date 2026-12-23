@@ -37,6 +37,29 @@
       </section>
 
       <section class="panel">
+        <div class="panel-head">
+          <h2>schedule (auto-lock only during study hours)</h2>
+          <span class="hint" id="sched-lock-note">off by default</span>
+        </div>
+        <label style="flex-direction: row; align-items: center; gap: 8px; margin-bottom: 12px; cursor: pointer;">
+          <input type="checkbox" id="sched-enabled" /> enable daily study schedule
+        </label>
+        <div class="grid-2" style="margin-bottom: 12px">
+          <label>start time <input type="time" id="sched-start" value="16:00" /></label>
+          <label>end time <input type="time" id="sched-end" value="22:00" /></label>
+        </div>
+        <div class="checks" id="sched-days" style="grid-template-columns: repeat(7, 1fr);">
+          <label><input type="checkbox" value="1" checked /> mon</label>
+          <label><input type="checkbox" value="2" checked /> tue</label>
+          <label><input type="checkbox" value="3" checked /> wed</label>
+          <label><input type="checkbox" value="4" checked /> thu</label>
+          <label><input type="checkbox" value="5" checked /> fri</label>
+          <label><input type="checkbox" value="6" checked /> sat</label>
+          <label><input type="checkbox" value="7" /> sun</label>
+        </div>
+      </section>
+
+      <section class="panel">
         <h2>youtube unhook (built-in)</h2>
         <div class="checks">
           <label><input type="checkbox" data-unhook="home" /> hide home feed</label>

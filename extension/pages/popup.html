@@ -32,7 +32,19 @@
     </section>
 
     <section class="controls" id="unlocked-controls" hidden>
-      <button id="lock-now" type="button">lock now</button>
+      <div class="inline" style="margin-bottom: 8px">
+        <select id="lock-duration">
+          <option value="0">until 2fa</option>
+          <option value="60">1 hour</option>
+          <option value="120" selected>2 hours</option>
+          <option value="240">4 hours</option>
+        </select>
+        <button id="lock-now" type="button">lock now</button>
+      </div>
+      <label class="sched-toggle">
+        <input type="checkbox" id="schedule-toggle" />
+        <span>use daily study schedule</span>
+      </label>
     </section>
 
     <section class="unlock-box" id="unlock-box">

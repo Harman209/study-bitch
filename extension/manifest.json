@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "study, bitch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "blocks distractions, strips youtube, and stays locked until your friend sends a 2fa code.",
   "permissions": [
     "tabs",

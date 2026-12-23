@@ -1,6 +1,6 @@
 use crate::config::{
     atomic_write, load_install_meta, load_state, normalize_keywords, normalize_list, save_state,
-    AppState, DIST_DIR, RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
+    AppState, ScheduleConfig, DIST_DIR, RUN_DIR, SECRETS_FILE, SOCKET_PATH, STATE_DIR, STATE_FILE,
 };
 use crate::policy;
 use crate::totp::{self, RecoveryHash, Secrets};
@@ -13,6 +13,7 @@ use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -62,12 +63,44 @@ fn render_qr_svg(uri: &str) -> Result<String, String> {
         .build())
 }
 
+fn local_weekday_and_minute() -> Option<(u8, u16)> {
+    // uses system local timezone cleanly with zero extra crates
+    let out = Command::new("date").arg("+%u:%H:%M").output().ok()?;
+    let s = String::from_utf8_lossy(&out.stdout);
+    let mut parts = s.trim().split(':');
+    let day: u8 = parts.next()?.parse().ok()?;
+    let hour: u16 = parts.next()?.parse().ok()?;
+    let min: u16 = parts.next()?.parse().ok()?;
+    Some((day, hour * 60 + min))
+}
+
+fn is_in_schedule(schedule: &ScheduleConfig, day: u8, minute: u16) -> bool {
+    if !schedule.enabled {
+        return false;
+    }
+    let start = schedule.start_min;
+    let end = schedule.end_min;
+    if start == end {
+        return schedule.days.contains(&day);
+    }
+    if start < end {
+        schedule.days.contains(&day) && minute >= start && minute < end
+    } else {
+        // overnight window (e.g. 22:00 -> 06:00)
+        let prev_day = if day == 1 { 7 } else { day - 1 };
+        (schedule.days.contains(&day) && minute >= start)
+            || (schedule.days.contains(&prev_day) && minute < end)
+    }
+}
+
 fn state_to_value(state: &AppState) -> Value {
     json!({
         "locked": state.locked,
         "mode": state.mode,
         "tab_action": state.tab_action,
         "unlocked_until": state.unlocked_until,
+        "session_lock_until": state.session_lock_until,
+        "schedule": state.schedule,
         "blocklist": state.blocklist,
         "allowlist": state.allowlist,
         "keywords": state.keywords,
@@ -141,11 +174,37 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
             }
         }
         "lock" => {
+            let mins = req
+                .get("minutes")
+                .and_then(|v| v.as_u64())
+                .filter(|&m| m > 0)
+                .map(|m| m.clamp(1, 24 * 60));
             state.locked = true;
             state.unlocked_until = None;
-            let _ = save_state(Path::new(STATE_FILE), &state);
-            let _ = policy::apply_policies(&state);
-            json!({ "ok": true, "state": state_to_value(&state) })
+            state.session_lock_until = mins.map(|m| now_secs() + m * 60);
+            let _ = save_state(Path::new(STATE_FILE), state);
+            let _ = policy::apply_policies(state);
+            json!({ "ok": true, "state": state_to_value(state) })
+        }
+        "set_schedule" => {
+            if state.locked {
+                return json!({
+                    "ok": false,
+                    "error": "locked: can only change schedule when blocker is off."
+                });
+            }
+            if let Some(sched_val) = req.get("schedule") {
+                if let Ok(mut parsed) = serde_json::from_value::<ScheduleConfig>(sched_val.clone()) {
+                    parsed.start_min = parsed.start_min.min(1439);
+                    parsed.end_min = parsed.end_min.min(1439);
+                    parsed.days.retain(|&d| (1..=7).contains(&d));
+                    state.schedule = parsed;
+                    let _ = save_state(Path::new(STATE_FILE), state);
+                    let _ = policy::apply_policies(state);
+                    return json!({ "ok": true, "state": state_to_value(state) });
+                }
+            }
+            json!({ "ok": false, "error": "invalid schedule." })
         }
         "unlock" => {
             let code = req.get("code").and_then(|v| v.as_str()).unwrap_or("");
@@ -167,6 +226,7 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
             match result {
                 Ok(method) => {
                     state.locked = false;
+                    state.session_lock_until = None;
                     state.unlocked_until = Some(now + minutes * 60);
                     let _ = save_state(Path::new(STATE_FILE), &state);
                     let _ = policy::apply_policies(&state);
@@ -307,6 +367,14 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
                 if let Some(new_kw) = req_keywords {
                     state.keywords = new_kw;
                 }
+                if let Some(sched_val) = req.get("schedule") {
+                    if let Ok(mut parsed) = serde_json::from_value::<ScheduleConfig>(sched_val.clone()) {
+                        parsed.start_min = parsed.start_min.min(1439);
+                        parsed.end_min = parsed.end_min.min(1439);
+                        parsed.days.retain(|&d| (1..=7).contains(&d));
+                        state.schedule = parsed;
+                    }
+                }
                 if let Some(uh) = req.get("unhook") {
                     if let Ok(parsed) = serde_json::from_value(uh.clone()) {
                         state.unhook = parsed;
@@ -421,21 +489,51 @@ pub fn run_daemon() -> Result<(), String> {
         pending_setup: None,
     }));
 
-    // auto-relock timer thread
+    // auto-relock / schedule / manual session timer thread
     let timer_state = Arc::clone(&shared);
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(5));
+        let now = now_secs();
         let mut ctx = timer_state.lock().unwrap();
         let s = &mut ctx.state;
+        let mut changed = false;
+
+        // 1. temporary 2fa unlock expired -> relock
         if !s.locked {
             if let Some(until) = s.unlocked_until {
-                if now_secs() >= until {
+                if now >= until {
                     s.locked = true;
                     s.unlocked_until = None;
-                    let _ = save_state(Path::new(STATE_FILE), s);
-                    let _ = policy::apply_policies(s);
+                    changed = true;
                 }
             }
+        }
+
+        // 2. manual timed session lock expired -> unlock
+        if s.locked {
+            if let Some(sess_until) = s.session_lock_until {
+                if now >= sess_until {
+                    s.session_lock_until = None;
+                    s.locked = false;
+                    changed = true;
+                }
+            }
+        }
+
+        // 3. scheduled window check (only when no active manual session or temporary unlock)
+        if s.schedule.enabled && s.session_lock_until.is_none() && s.unlocked_until.is_none() {
+            if let Some((day, min)) = local_weekday_and_minute() {
+                let should_lock = is_in_schedule(&s.schedule, day, min);
+                if s.locked != should_lock {
+                    s.locked = should_lock;
+                    changed = true;
+                }
+            }
+        }
+
+        if changed {
+            let _ = save_state(Path::new(STATE_FILE), s);
+            let _ = policy::apply_policies(s);
         }
     });
 
@@ -468,4 +566,32 @@ pub fn send_rpc(req: &Value) -> Result<Value, String> {
     let mut line = String::new();
     reader.read_line(&mut line).map_err(|e| e.to_string())?;
     serde_json::from_str(&line).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn schedule_handles_normal_overnight_and_disabled() {
+        let mut s = ScheduleConfig::default();
+        assert!(!is_in_schedule(&s, 1, 17 * 60)); // off by default
+
+        s.enabled = true;
+        s.days = vec![1, 2, 3, 4, 5];
+        s.start_min = 16 * 60;
+        s.end_min = 22 * 60;
+        assert!(is_in_schedule(&s, 1, 16 * 60));
+        assert!(is_in_schedule(&s, 5, 21 * 60 + 59));
+        assert!(!is_in_schedule(&s, 5, 22 * 60));
+        assert!(!is_in_schedule(&s, 6, 17 * 60)); // Saturday off
+
+        // overnight 22:00 -> 06:00 on Mon
+        s.days = vec![1];
+        s.start_min = 22 * 60;
+        s.end_min = 6 * 60;
+        assert!(is_in_schedule(&s, 1, 23 * 60));
+        assert!(is_in_schedule(&s, 2, 5 * 60 + 30)); // Tue morning belongs to Mon night
+        assert!(!is_in_schedule(&s, 2, 6 * 60));
+    }
 }

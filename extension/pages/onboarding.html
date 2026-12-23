@@ -31,6 +31,27 @@
             <span>blocks the entire internet except the study packs you pick. zero loopholes.</span>
           </button>
         </div>
+
+        <h2 class="section-title" style="margin-top: 26px">schedule (optional — off by default)</h2>
+        <div class="cli-box">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 10px;">
+            <input type="checkbox" id="ob-sched-enabled" />
+            <span>only lock automatically during study hours</span>
+          </label>
+          <div id="ob-sched-fields" hidden>
+            <div class="mode-grid" style="margin-bottom: 10px">
+              <label style="display: flex; flex-direction: column; gap: 4px; color: #888; font-size: 11px;">
+                start
+                <input type="time" id="ob-sched-start" value="16:00" style="background:#111;color:#f2f2f2;border:1px solid #333;padding:7px 9px;font:inherit;" />
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; color: #888; font-size: 11px;">
+                end
+                <input type="time" id="ob-sched-end" value="22:00" style="background:#111;color:#f2f2f2;border:1px solid #333;padding:7px 9px;font:inherit;" />
+              </label>
+            </div>
+            <p class="cli-label" style="margin-bottom: 0">you can change the schedule later in settings whenever the blocker is off.</p>
+          </div>
+        </div>
       </section>
 
       <!-- step 2: block packs -->

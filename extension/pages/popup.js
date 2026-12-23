@@ -8,6 +8,8 @@ const unlockedControls = document.getElementById("unlocked-controls");
 const unlockBox = document.getElementById("unlock-box");
 const switchAllowlistBtn = document.getElementById("switch-allowlist");
 const lockNowBtn = document.getElementById("lock-now");
+const lockDurationEl = document.getElementById("lock-duration");
+const scheduleToggleEl = document.getElementById("schedule-toggle");
 const codeInput = document.getElementById("code-input");
 const durationSelect = document.getElementById("duration-select");
 const unlockBtn = document.getElementById("unlock-btn");
@@ -35,10 +37,13 @@ function render(state) {
   unlockedControls.hidden = state.locked;
   unlockBox.hidden = !state.locked;
   switchAllowlistBtn.hidden = state.mode === "allowlist";
+  scheduleToggleEl.checked = Boolean(state.schedule && state.schedule.enabled);
 
-  if (!state.locked && state.unlockedUntil) {
+  const activeTimer = state.locked ? state.sessionLockUntil : state.unlockedUntil;
+  if (activeTimer) {
     timerRow.hidden = false;
-    timerText.textContent = formatCountdown(state.unlockedUntil);
+    timerRow.querySelector(".label").textContent = state.locked ? "session ends" : "relocks in";
+    timerText.textContent = formatCountdown(activeTimer);
   } else {
     timerRow.hidden = true;
   }
@@ -59,8 +64,10 @@ chrome.runtime.sendMessage({ type: "sync" }, (res) => {
 });
 
 setInterval(() => {
-  if (currentState && !currentState.locked && currentState.unlockedUntil) {
-    timerText.textContent = formatCountdown(currentState.unlockedUntil);
+  if (!currentState) return;
+  const activeTimer = currentState.locked ? currentState.sessionLockUntil : currentState.unlockedUntil;
+  if (activeTimer) {
+    timerText.textContent = formatCountdown(activeTimer);
   }
 }, 1000);
 
@@ -75,12 +82,28 @@ switchAllowlistBtn.addEventListener("click", async () => {
 });
 
 lockNowBtn.addEventListener("click", async () => {
-  const res = await sendAction({ action: "lock" });
+  const mins = Number(lockDurationEl.value) || 0;
+  const res = await sendAction({ action: "lock", minutes: mins });
   if (res?.ok) {
     render(res.state);
-    showMsg("locked.");
+    showMsg(mins > 0 ? `locked for ${mins / 60}h.` : "locked.");
   } else {
     showMsg(res?.error || "couldn't lock.");
+  }
+});
+
+scheduleToggleEl.addEventListener("change", async () => {
+  const nextSchedule = {
+    ...(currentState?.schedule || { days: [1, 2, 3, 4, 5, 6], start_min: 960, end_min: 1320 }),
+    enabled: scheduleToggleEl.checked
+  };
+  const res = await sendAction({ action: "set_schedule", schedule: nextSchedule });
+  if (res?.ok) {
+    render(res.state);
+    showMsg(nextSchedule.enabled ? "schedule enabled." : "schedule off.");
+  } else {
+    scheduleToggleEl.checked = Boolean(currentState?.schedule?.enabled);
+    showMsg(res?.error || "unlock first to change schedule.");
   }
 });
 

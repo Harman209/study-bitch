@@ -116,6 +116,20 @@ button:hover {
   font-size: 11px;
 }
 
+.sched-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #999;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sched-toggle input {
+  width: auto;
+  margin: 0;
+}
+
 .foot {
   border-top: 1px solid #1f1f1f;
   margin-top: 12px;

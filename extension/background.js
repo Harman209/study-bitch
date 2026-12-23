@@ -8,6 +8,13 @@ const DEFAULT_STATE = {
   mode: "blocklist",
   tabAction: "redirect",
   unlockedUntil: null,
+  sessionLockUntil: null,
+  schedule: {
+    enabled: false,
+    days: [1, 2, 3, 4, 5, 6],
+    start_min: 960,
+    end_min: 1320
+  },
   blocklist: [],
   allowlist: [],
   keywords: [],
@@ -173,6 +180,8 @@ async function applyRemoteState(remote) {
     mode: remote.mode === "allowlist" ? "allowlist" : "blocklist",
     tabAction: remote.tab_action === "close" ? "close" : "redirect",
     unlockedUntil: remote.unlocked_until ?? null,
+    sessionLockUntil: remote.session_lock_until ?? null,
+    schedule: remote.schedule ? { ...DEFAULT_STATE.schedule, ...remote.schedule } : state.schedule,
     blocklist: Array.isArray(remote.blocklist) ? normalizeList(remote.blocklist) : state.blocklist,
     allowlist: Array.isArray(remote.allowlist) ? normalizeList(remote.allowlist) : state.allowlist,
     keywords: Array.isArray(remote.keywords) ? normalizeKeywords(remote.keywords) : state.keywords,

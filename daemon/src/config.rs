@@ -64,12 +64,35 @@ fn default_devtools_blocked() -> bool {
     false
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ScheduleConfig {
+    pub enabled: bool,
+    pub days: Vec<u8>, // 1=Mon .. 7=Sun
+    pub start_min: u16, // minutes since midnight (0..1439)
+    pub end_min: u16,   // minutes since midnight (0..1439), supports overnight if end < start
+}
+
+impl Default for ScheduleConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false, // off by default
+            days: vec![1, 2, 3, 4, 5, 6],
+            start_min: 16 * 60, // 16:00
+            end_min: 22 * 60,   // 22:00
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppState {
     pub locked: bool,
     pub mode: String, // "blocklist" | "allowlist"
     pub tab_action: String, // "redirect" | "close"
     pub unlocked_until: Option<u64>,
+    #[serde(default)]
+    pub session_lock_until: Option<u64>,
+    #[serde(default)]
+    pub schedule: ScheduleConfig,
     pub blocklist: Vec<String>,
     pub allowlist: Vec<String>,
     #[serde(default = "default_keywords")]
@@ -87,6 +110,8 @@ impl Default for AppState {
             mode: "blocklist".to_string(),
             tab_action: "redirect".to_string(),
             unlocked_until: None,
+            session_lock_until: None,
+            schedule: ScheduleConfig::default(),
             blocklist: default_blocklist(),
             allowlist: default_allowlist(),
             keywords: default_keywords(),

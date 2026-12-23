@@ -31,6 +31,19 @@ const recoveryCodesEl = document.getElementById("recovery-codes");
 const verifyCodeInput = document.getElementById("verify-code");
 const verifyBtn = document.getElementById("verify-btn");
 const qrMsg = document.getElementById("qr-msg");
+const obSchedEnabled = document.getElementById("ob-sched-enabled");
+const obSchedFields = document.getElementById("ob-sched-fields");
+const obSchedStart = document.getElementById("ob-sched-start");
+const obSchedEnd = document.getElementById("ob-sched-end");
+
+function timeToMin(str) {
+  const [h, m] = (str || "00:00").split(":").map(Number);
+  return Math.min(1439, Math.max(0, (h || 0) * 60 + (m || 0)));
+}
+
+obSchedEnabled.addEventListener("change", () => {
+  obSchedFields.hidden = !obSchedEnabled.checked;
+});
 
 function renderStep() {
   stepSections.forEach((el, idx) => {
@@ -216,12 +229,20 @@ function collectSelections() {
     unhook[box.getAttribute("data-unhook")] = box.checked;
   }
 
+  const schedule = {
+    enabled: obSchedEnabled.checked,
+    days: [1, 2, 3, 4, 5, 6],
+    start_min: timeToMin(obSchedStart.value),
+    end_min: timeToMin(obSchedEnd.value)
+  };
+
   return {
     mode,
     blocklist: [...blocklist],
     keywords: [...keywords],
     allowlist: [...allowlist],
-    unhook
+    unhook,
+    schedule
   };
 }
 
@@ -272,7 +293,8 @@ finishBtn.addEventListener("click", async () => {
         blocklist: sel.blocklist,
         allowlist: sel.allowlist,
         keywords: sel.keywords,
-        unhook: sel.unhook
+        unhook: sel.unhook,
+        schedule: sel.schedule
       }
     },
     (res) => {
