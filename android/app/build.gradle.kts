@@ -11,8 +11,27 @@ android {
         applicationId = "com.studybitch.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
+    }
+
+    val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+    val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    val keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+    val keyPass = System.getenv("ANDROID_KEY_PASSWORD")
+    val hasSigning = !ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() &&
+        !keyAlias.isNullOrBlank() && !keyPass.isNullOrBlank()
+
+    signingConfigs {
+        if (hasSigning) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storeType = "PKCS12"
+                storePassword = ksPass
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPass
+            }
+        }
     }
 
     buildTypes {
@@ -23,6 +42,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             isMinifyEnabled = false

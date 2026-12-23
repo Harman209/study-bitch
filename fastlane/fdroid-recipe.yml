@@ -1,0 +1,35 @@
+# copy this to metadata/com.studybitch.android.yml in https://gitlab.com/fdroid/fdroiddata
+Categories:
+  - Time
+  - Productivity
+License: MIT
+AuthorName: Harman209
+SourceCode: https://github.com/Harman209/study-bitch
+IssueTracker: https://github.com/Harman209/study-bitch/issues
+
+AutoName: study, bitch
+Description: |-
+  A lightweight, open-source distraction blocker for Android with zero trackers and zero ads.
+
+  * Blocks distracting apps using an AccessibilityService.
+  * Reads browser URL bars and visible text to catch blocked domains, strict allowlist misses, and keywords.
+  * Blocks YouTube Shorts inside the YouTube app while leaving regular videos alone.
+  * Locks settings behind Device Admin and an in-app settings guard.
+  * Unlocks only with a rotating 6-digit TOTP code from a friend's authenticator app (or one-time recovery codes).
+  * Supports optional study schedules (off by default, editable only when unlocked) and timed session locks.
+
+RepoType: git
+Repo: https://github.com/Harman209/study-bitch.git
+
+Builds:
+  - versionName: 0.1.1
+    versionCode: 2
+    commit: v0.1.1
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.1
+CurrentVersionCode: 2
