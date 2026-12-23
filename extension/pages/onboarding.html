@@ -107,8 +107,13 @@
             <div class="qr-side">
               <p class="cli-label">manual secret</p>
               <code id="qr-secret" class="secret"></code>
-              <p class="cli-label" style="margin-top: 14px">one-time recovery codes (send to her, don't keep)</p>
+              <p class="cli-label" style="margin-top: 14px">one-time recovery codes (send to her, delete from sent)</p>
               <div class="codes" id="recovery-codes"></div>
+              <div class="share-row">
+                <input id="friend-email" type="email" autocomplete="off" placeholder="friend's email (optional)" />
+                <button type="button" class="ghost small-btn" id="email-codes-btn">email codes</button>
+                <button type="button" class="ghost small-btn" id="copy-codes-btn">copy</button>
+              </div>
             </div>
           </div>
           <div class="verify-row">

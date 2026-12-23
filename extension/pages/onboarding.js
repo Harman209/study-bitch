@@ -28,7 +28,11 @@ const qrReady = document.getElementById("qr-ready");
 const qrSvg = document.getElementById("qr-svg");
 const qrSecret = document.getElementById("qr-secret");
 const recoveryCodesEl = document.getElementById("recovery-codes");
+const friendEmailInput = document.getElementById("friend-email");
+const emailCodesBtn = document.getElementById("email-codes-btn");
+const copyCodesBtn = document.getElementById("copy-codes-btn");
 const verifyCodeInput = document.getElementById("verify-code");
+let currentRecoveryCodes = [];
 const verifyBtn = document.getElementById("verify-btn");
 const qrMsg = document.getElementById("qr-msg");
 const obSchedEnabled = document.getElementById("ob-sched-enabled");
@@ -88,7 +92,8 @@ async function loadQrSetup() {
     qrSvg.innerHTML = res.qr_svg;
     qrSecret.textContent = res.secret || "";
     recoveryCodesEl.innerHTML = "";
-    for (const c of res.recovery_codes || []) {
+    currentRecoveryCodes = res.recovery_codes || [];
+    for (const c of currentRecoveryCodes) {
       const span = document.createElement("span");
       span.textContent = c;
       recoveryCodesEl.appendChild(span);
@@ -127,6 +132,29 @@ verifyBtn.addEventListener("click", async () => {
 
 verifyCodeInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") verifyBtn.click();
+});
+
+emailCodesBtn.addEventListener("click", () => {
+  if (!currentRecoveryCodes.length) return;
+  const to = encodeURIComponent(friendEmailInput.value.trim());
+  const subject = encodeURIComponent("study, bitch recovery codes (one-time use)");
+  const body = encodeURIComponent(
+    "keep these somewhere safe. each code unlocks or uninstalls study, bitch once.\n\n" +
+      currentRecoveryCodes.join("\n") +
+      "\n\n(delete from sent folder after sending.)"
+  );
+  window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_blank");
+  qrMsg.textContent = "opened mail client. delete it from your sent folder after sending.";
+});
+
+copyCodesBtn.addEventListener("click", async () => {
+  if (!currentRecoveryCodes.length) return;
+  try {
+    await navigator.clipboard.writeText(currentRecoveryCodes.join("\n"));
+    qrMsg.textContent = "copied recovery codes.";
+  } catch {
+    qrMsg.textContent = "couldn't copy — select them manually.";
+  }
 });
 
 function renderPacks(container, packs, selectedSet, disabledSet, isBlock) {

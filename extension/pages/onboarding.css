@@ -325,6 +325,34 @@ h1 {
   background: #111;
 }
 
+.share-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  background: #111;
+  color: #f2f2f2;
+  border: 1px solid #333;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+}
+
+.share-row input:focus {
+  border-color: #f2f2f2;
+}
+
+.small-btn {
+  padding: 6px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .verify-row {
   display: flex;
   gap: 8px;
