@@ -88,6 +88,10 @@ async function loadQrSetup() {
     qrSealed.hidden = false;
   } else {
     qrOffline.hidden = false;
+    const label = qrOffline.querySelector(".cli-label");
+    if (label && res.error) {
+      label.textContent = `daemon error: ${res.error}`;
+    }
   }
 }
 

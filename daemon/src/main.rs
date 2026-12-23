@@ -174,29 +174,34 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let cmd = args.get(1).map(|s| s.as_str()).unwrap_or("status");
 
-    let res = match cmd {
-        "daemon" => run_daemon(),
-        "native-host" => run_native_host(),
-        "setup" => cmd_setup(),
-        "status" => cmd_status(),
-        "lock" => cmd_lock(),
-        "unlock" => {
-            let mut mins = 30u64;
-            if let Some(pos) = args.iter().position(|a| a == "--minutes" || a == "-m") {
-                if let Some(v) = args.get(pos + 1).and_then(|s| s.parse::<u64>().ok()) {
-                    mins = v.clamp(1, 240);
+    let res = if cmd.starts_with("chrome-extension://") {
+        // browsers invoke native messaging host binary with origin as argv[1]
+        run_native_host()
+    } else {
+        match cmd {
+            "daemon" => run_daemon(),
+            "native-host" => run_native_host(),
+            "setup" => cmd_setup(),
+            "status" => cmd_status(),
+            "lock" => cmd_lock(),
+            "unlock" => {
+                let mut mins = 30u64;
+                if let Some(pos) = args.iter().position(|a| a == "--minutes" || a == "-m") {
+                    if let Some(v) = args.get(pos + 1).and_then(|s| s.parse::<u64>().ok()) {
+                        mins = v.clamp(1, 240);
+                    }
                 }
+                cmd_unlock(mins)
             }
-            cmd_unlock(mins)
-        }
-        "verify-uninstall" => cmd_verify_uninstall(),
-        "-h" | "--help" | "help" => {
-            print_help();
-            Ok(())
-        }
-        _ => {
-            print_help();
-            Err(format!("unknown command: {}", cmd))
+            "verify-uninstall" => cmd_verify_uninstall(),
+            "-h" | "--help" | "help" => {
+                print_help();
+                Ok(())
+            }
+            _ => {
+                print_help();
+                Err(format!("unknown command: {}", cmd))
+            }
         }
     };
 
