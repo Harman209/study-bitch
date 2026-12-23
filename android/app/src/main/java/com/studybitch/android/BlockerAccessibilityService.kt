@@ -58,6 +58,15 @@ class BlockerAccessibilityService : AccessibilityService() {
             return
         }
 
+        // 2b. block youtube shorts inside the youtube app while leaving normal lectures open
+        if (pkg == "com.google.android.youtube") {
+            val root = rootInActiveWindow
+            if (root != null && isYouTubeShortsScreen(root)) {
+                showBlocked("no shorts right now.", "youtube shorts are blocked while locked.")
+                return
+            }
+        }
+
         // 3. browser url + title/keyword blocker
         if (browserPackages.contains(pkg)) {
             val root = rootInActiveWindow ?: return
@@ -73,6 +82,19 @@ class BlockerAccessibilityService : AccessibilityService() {
                 showBlocked("nope. go study.", detail)
             }
         }
+    }
+
+    private fun isYouTubeShortsScreen(root: AccessibilityNodeInfo): Boolean {
+        val shortsIds = listOf(
+            "com.google.android.youtube:id/reel_player_page_container",
+            "com.google.android.youtube:id/reel_watch_player",
+            "com.google.android.youtube:id/reel_recycler"
+        )
+        for (id in shortsIds) {
+            val nodes = root.findAccessibilityNodeInfosByViewId(id)
+            if (!nodes.isNullOrEmpty()) return true
+        }
+        return false
     }
 
     private fun findUrlBarText(root: AccessibilityNodeInfo): String? {
