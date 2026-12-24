@@ -106,7 +106,7 @@ pub struct AppState {
 impl Default for AppState {
     fn default() -> Self {
         Self {
-            locked: true,
+            locked: false,
             mode: "blocklist".to_string(),
             tab_action: "redirect".to_string(),
             unlocked_until: None,

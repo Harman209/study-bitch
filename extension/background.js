@@ -4,7 +4,7 @@ const NATIVE_HOST = "com.study_bitch.host";
 const POLL_ALARM = "study_bitch_poll";
 
 const DEFAULT_STATE = {
-  locked: true,
+  locked: false,
   mode: "blocklist",
   tabAction: "redirect",
   unlockedUntil: null,

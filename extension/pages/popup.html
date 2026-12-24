@@ -9,7 +9,7 @@
   <body>
     <header class="top">
       <span class="name">study, bitch</span>
-      <span class="dot" id="status-badge">locked</span>
+      <span class="dot unlocked" id="status-badge">off</span>
     </header>
 
     <section class="card">
@@ -22,32 +22,46 @@
         <span id="daemon-text">checking...</span>
       </div>
       <div class="row" id="timer-row" hidden>
-        <span class="label">relocks in</span>
+        <span class="label" id="timer-label">unlocks in</span>
         <span id="timer-text">--:--</span>
       </div>
     </section>
 
-    <section class="controls" id="locked-controls">
+    <section class="controls" id="locked-controls" hidden>
       <button id="switch-allowlist" type="button">strict allowlist on</button>
     </section>
 
-    <section class="controls" id="unlocked-controls" hidden>
-      <div class="inline" style="margin-bottom: 8px">
+    <section class="controls" id="unlocked-controls">
+      <p class="sub">lock for a session</p>
+      <select id="lock-kind">
+        <option value="duration" selected>for a duration</option>
+        <option value="until">until a specific time</option>
+        <option value="forever">until 2fa unlock</option>
+      </select>
+
+      <div id="duration-wrap">
         <select id="lock-duration">
-          <option value="0">until 2fa</option>
+          <option value="30">30 min</option>
           <option value="60">1 hour</option>
           <option value="120" selected>2 hours</option>
           <option value="240">4 hours</option>
+          <option value="480">8 hours</option>
         </select>
-        <button id="lock-now" type="button">lock now</button>
       </div>
+
+      <div id="until-wrap" hidden>
+        <input id="lock-until-time" type="time" value="22:00" />
+      </div>
+
+      <button id="lock-now" type="button">lock now</button>
+
       <label class="sched-toggle">
         <input type="checkbox" id="schedule-toggle" />
         <span>use daily study schedule</span>
       </label>
     </section>
 
-    <section class="unlock-box" id="unlock-box">
+    <section class="unlock-box" id="unlock-box" hidden>
       <p class="sub">unlock with friend's code</p>
       <input
         id="code-input"
@@ -58,14 +72,16 @@
       />
       <div class="inline">
         <select id="duration-select">
-          <option value="15">15 min</option>
-          <option value="30" selected>30 min</option>
-          <option value="60">60 min</option>
+          <option value="0" selected>stay off</option>
+          <option value="15">break 15m</option>
+          <option value="30">break 30m</option>
+          <option value="60">break 60m</option>
         </select>
         <button id="unlock-btn" type="button">unlock</button>
       </div>
-      <p class="msg" id="msg"></p>
     </section>
+
+    <p class="msg" id="msg"></p>
 
     <footer class="foot">
       <a href="options.html" target="_blank">settings &amp; lists</a>

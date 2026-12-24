@@ -106,10 +106,19 @@ fn cmd_status() -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_lock() -> Result<(), String> {
-    let resp = send_rpc(&json!({ "action": "lock" }))?;
+fn cmd_lock(minutes: u64) -> Result<(), String> {
+    let payload = if minutes > 0 {
+        json!({ "action": "lock", "minutes": minutes })
+    } else {
+        json!({ "action": "lock" })
+    };
+    let resp = send_rpc(&payload)?;
     if resp.get("ok").and_then(|v| v.as_bool()) == Some(true) {
-        println!("locked. go study.");
+        if minutes > 0 {
+            println!("locked for {}m. go study.", minutes);
+        } else {
+            println!("locked. go study.");
+        }
         Ok(())
     } else {
         Err(resp
@@ -125,10 +134,15 @@ fn cmd_unlock(minutes: u64) -> Result<(), String> {
     let resp = send_rpc(&json!({
         "action": "unlock",
         "code": code,
-        "minutes": minutes
+        "minutes": minutes,
+        "stay_off": minutes == 0
     }))?;
     if resp.get("ok").and_then(|v| v.as_bool()) == Some(true) {
-        println!("unlocked for {}m.", minutes);
+        if minutes > 0 {
+            println!("unlocked for {}m.", minutes);
+        } else {
+            println!("unlocked (staying off).");
+        }
         Ok(())
     } else {
         Err(resp
@@ -183,12 +197,20 @@ fn main() {
             "native-host" => run_native_host(),
             "setup" => cmd_setup(),
             "status" => cmd_status(),
-            "lock" => cmd_lock(),
-            "unlock" => {
-                let mut mins = 30u64;
+            "lock" => {
+                let mut mins = 0u64;
                 if let Some(pos) = args.iter().position(|a| a == "--minutes" || a == "-m") {
                     if let Some(v) = args.get(pos + 1).and_then(|s| s.parse::<u64>().ok()) {
-                        mins = v.clamp(1, 240);
+                        mins = v.min(24 * 60 * 7);
+                    }
+                }
+                cmd_lock(mins)
+            }
+            "unlock" => {
+                let mut mins = 0u64;
+                if let Some(pos) = args.iter().position(|a| a == "--minutes" || a == "-m") {
+                    if let Some(v) = args.get(pos + 1).and_then(|s| s.parse::<u64>().ok()) {
+                        mins = v.min(24 * 60);
                     }
                 }
                 cmd_unlock(mins)

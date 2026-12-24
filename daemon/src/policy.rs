@@ -138,6 +138,7 @@ mod tests {
     #[test]
     fn allowlist_mode_blocks_star_and_allows_extension() {
         let mut state = AppState::default();
+        state.locked = true;
         state.extension_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_string();
         state.mode = "allowlist".to_string();
         let pol = build_policy_json(&state);

@@ -164,8 +164,9 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
                     return json!({ "ok": false, "error": e });
                 }
                 ctx.pending_setup = None;
-                ctx.state.locked = true;
+                ctx.state.locked = false;
                 ctx.state.unlocked_until = None;
+                ctx.state.session_lock_until = None;
                 let _ = save_state(Path::new(STATE_FILE), &ctx.state);
                 let _ = policy::apply_policies(&ctx.state);
                 json!({ "ok": true, "state": state_to_value(&ctx.state) })
@@ -174,14 +175,23 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
             }
         }
         "lock" => {
+            let now = now_secs();
+            let until_epoch = req
+                .get("until_epoch")
+                .and_then(|v| v.as_u64())
+                .filter(|&t| t > now);
             let mins = req
                 .get("minutes")
                 .and_then(|v| v.as_u64())
                 .filter(|&m| m > 0)
-                .map(|m| m.clamp(1, 24 * 60));
+                .map(|m| m.clamp(1, 24 * 60 * 7));
             state.locked = true;
             state.unlocked_until = None;
-            state.session_lock_until = mins.map(|m| now_secs() + m * 60);
+            state.session_lock_until = if let Some(t) = until_epoch {
+                Some(t)
+            } else {
+                mins.map(|m| now + m * 60)
+            };
             let _ = save_state(Path::new(STATE_FILE), state);
             let _ = policy::apply_policies(state);
             json!({ "ok": true, "state": state_to_value(state) })
@@ -208,11 +218,16 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
         }
         "unlock" => {
             let code = req.get("code").and_then(|v| v.as_str()).unwrap_or("");
-            let minutes = req
-                .get("minutes")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(30)
-                .clamp(1, 240);
+            // minutes == 0 (or stay_off: true) unlocks indefinitely until manually locked or scheduled
+            let stay_off = req.get("stay_off").and_then(|v| v.as_bool()).unwrap_or(false);
+            let minutes = if stay_off {
+                0
+            } else {
+                req.get("minutes")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0)
+                    .min(24 * 60)
+            };
 
             let mut secrets = match load_secrets() {
                 Ok(s) => s,
@@ -227,7 +242,11 @@ fn handle_request(req: Value, shared: &Arc<Mutex<DaemonCtx>>) -> Value {
                 Ok(method) => {
                     state.locked = false;
                     state.session_lock_until = None;
-                    state.unlocked_until = Some(now + minutes * 60);
+                    state.unlocked_until = if minutes > 0 {
+                        Some(now + minutes * 60)
+                    } else {
+                        None
+                    };
                     let _ = save_state(Path::new(STATE_FILE), &state);
                     let _ = policy::apply_policies(&state);
                     json!({
