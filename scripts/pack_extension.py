@@ -52,8 +52,8 @@ def read_version(ext_dir: Path) -> str:
 def write_updates_xml(out_dir: Path, ext_id: str, version: str, port: int) -> None:
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
-  <app appid="{ext_id}">
-    <updatecheck codebase="http://127.0.0.1:{port}/study-bitch.crx" version="{version}" />
+  <app appid="{ext_id}" status="ok">
+    <updatecheck status="ok" codebase="http://127.0.0.1:{port}/study-bitch.crx" version="{version}" />
   </app>
 </gupdate>
 """
